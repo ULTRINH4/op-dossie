@@ -35,6 +35,20 @@
 		<p class="op-threat__sentidos"><span>Sentidos</span>{{#if edit}}<input type="text" name="system.sentidos" value="{{system.sentidos}}" placeholder="ex.: Percepção às cegas, visão no escuro">{{else}}{{system.sentidos}}{{/if}}</p>
 		{{/if}}
 
+		{{#if (or edit system.presencaPerturbadora.dt)}}
+		<div class="op-presenca-faixa">
+			<span class="op-presenca-faixa__rotulo"><i class="fa-solid fa-eye" aria-hidden="true"></i> Presença perturbadora</span>
+			{{#if edit}}
+			<label>DT<input type="number" name="system.presencaPerturbadora.dt" value="{{system.presencaPerturbadora.dt}}"></label>
+			<label>Dano mental<input type="text" name="system.presencaPerturbadora.dano" value="{{system.presencaPerturbadora.dano}}"></label>
+			<label>NEX imune<input type="number" name="system.presencaPerturbadora.nexImune" value="{{system.presencaPerturbadora.nexImune}}"></label>
+			{{else}}
+			<span class="op-presenca-faixa__regra">Vontade <strong>DT {{system.presencaPerturbadora.dt}}</strong>{{#if system.presencaPerturbadora.dano}} · <strong>{{system.presencaPerturbadora.dano}}</strong> mental{{/if}}{{#if system.presencaPerturbadora.nexImune}} · NEX {{system.presencaPerturbadora.nexImune}}%+ imune{{/if}}</span>
+			{{/if}}
+			{{#if (and isGM system.presencaPerturbadora.dt)}}<button type="button" class="op-add" data-action="presenca" data-tooltip="Manda o cartão do teste de Vontade para os agentes na cena"><i class="fa-solid fa-eye" aria-hidden="true"></i> Pedir teste</button>{{/if}}
+		</div>
+		{{/if}}
+
 		<section class="op-section">
 			<header class="op-section__head"><h2>Testes</h2></header>
 			<ul class="op-threat-tests">
@@ -115,15 +129,6 @@
 			<ol class="op-list op-list--protection">
 				{{#each habilidades}}{{#> opItemRow this edit=../edit}}<span class="op-cell"></span>{{/opItemRow}}{{else}}<li class="op-empty">Nenhuma.</li>{{/each}}
 			</ol>
-		</section>
-
-		<section class="op-section">
-			<header class="op-section__head"><h2>Presença perturbadora</h2>{{#if (and isGM system.presencaPerturbadora.dt)}}<button type="button" class="op-add" data-action="presenca" data-tooltip="Manda o cartão do teste de Vontade para os agentes na cena"><i class="fa-solid fa-eye" aria-hidden="true"></i> Pedir teste</button>{{/if}}</header>
-			<div class="op-fields op-fields--inline">
-				<label>DT<input type="number" name="system.presencaPerturbadora.dt" value="{{system.presencaPerturbadora.dt}}" {{disabled (not editable)}}></label>
-				<label>Dano mental<input type="text" name="system.presencaPerturbadora.dano" value="{{system.presencaPerturbadora.dano}}" {{disabled (not editable)}}></label>
-				<label>NEX imune<input type="number" name="system.presencaPerturbadora.nexImune" value="{{system.presencaPerturbadora.nexImune}}" {{disabled (not editable)}}></label>
-			</div>
 		</section>
 
 		<section class="op-section">

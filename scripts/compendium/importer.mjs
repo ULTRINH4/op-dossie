@@ -8,7 +8,7 @@ import {
 	armaToItem, protecaoToItem, equipamentoToItem, ameacaToActor
 } from './convert.mjs';
 
-const CONVERTER_VERSION = 4;
+const CONVERTER_VERSION = 5;
 const AVENTURA_PASTA = { vendeta: 'Vendeta Oculta', voo: 'Voo da Morte' };
 const ELEMENTO_PASTA = { sangue: 'Sangue', morte: 'Morte', conhecimento: 'Conhecimento', energia: 'Energia', medo: 'Medo' };
 const LIVRO_PASTA = { base: 'Livro de Regras', sah: 'Sobrevivendo ao Horror' };

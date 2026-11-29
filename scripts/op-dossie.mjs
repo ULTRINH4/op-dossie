@@ -36,6 +36,7 @@ import { registrarBoasVindas } from './fx/boas-vindas.mjs';
 import { registrarConfigPresenca, registrarPresenca, pedirPresenca } from './automation/presenca.mjs';
 import { abrirColarFicha } from './sheets/colar-ficha.mjs';
 import { tokenAmeaca } from './compendium/convert.mjs';
+import { registrarConfigLuz, registrarLuz, alternarLuz, ofuscar } from './automation/luz.mjs';
 
 const dataReady = loadData().catch(err => console.error(`${SYSTEM_ID} | data/*.json`, err));
 const TPL = `systems/${SYSTEM_ID}/templates`;
@@ -102,6 +103,8 @@ Hooks.once('init', () => {
 	registrarPresenca();
 	registrarConfigHud();
 	registrarHud();
+	registrarConfigLuz();
+	registrarLuz();
 	registrarEfeitos();
 	game.system.api = {
 		regras: () => new TableRulesApp().render(true),
@@ -115,7 +118,10 @@ Hooks.once('init', () => {
 		/** Criar ameaça colando o texto da ficha. */
 		colarFicha: () => abrirColarFicha(),
 		/** Cartão da Presença Perturbadora de uma ameaça. */
-		presenca: (actor) => pedirPresenca(actor)
+		presenca: (actor) => pedirPresenca(actor),
+		/** Lanternas: acende/apaga a luz de um item no token; Ofuscar com a lanterna tática. */
+		alternarLuz: (tokenDoc, item) => alternarLuz(tokenDoc, item),
+		ofuscar: (actor, tokenDoc) => ofuscar(actor, tokenDoc)
 	};
 	// Toda ameaça nova nasce com o padrão de token (não vinculado, hostil, PV só para o mestre).
 	Hooks.on('preCreateActor', (doc, data) => {

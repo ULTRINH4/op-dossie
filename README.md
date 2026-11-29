@@ -58,6 +58,9 @@ poderes, rituais, armas, proteções e equipamentos) com os números do Livro de
   Idade variada, Vida Além da Ordem (folgas) e Treinamento Especial.
 - **Dado de uso** (regra da casa, opcional): munição, itens médicos e de gasto descem d12 → d10 → d8 → d6 → d4 quando
   a rolagem dá 1 ou 2. A munição rola no fim de cada combate; os demais itens, ao serem usados.
+- **Lanternas**: lanterna tática, celular, sinalizador, vela e holofote acendem luz no token pelo HUD ou pela ficha
+  (a lanterna tática em cone). A lanterna tática também ofusca o alvo marcado. Opcional: em cena escura, agente fora
+  de qualquer luz fica cego e deixa de ficar ao entrar numa luz.
 - **Efeitos visuais e sonoros** (com Sequencer e JB2A quando instalados; esperam os dados do Dice So Nice),
   e alucinações para quem está com a Sanidade baixa ou zerada.
 

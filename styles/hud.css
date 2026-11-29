@@ -186,3 +186,8 @@
 /* Limite de ações: item que não cabe nas ações que sobram */
 .op-hud__item.is-bloqueado { opacity: .42; filter: grayscale(.7); cursor: not-allowed; }
 .op-hud__item.is-bloqueado:hover { transform: none; }
+
+/* --- lanternas: botão na ficha e no HUD do token ------------------------- */
+.op-row__ctl button.op-luz-btn.is-on { color: #ffd36b; text-shadow: 0 0 6px rgba(255, 211, 107, .6); }
+.op-row__ctl button.op-luz-btn:disabled { opacity: .4; cursor: not-allowed; }
+#token-hud .op-luz-hud.active i { color: #ffd36b; filter: drop-shadow(0 0 4px rgba(255, 211, 107, .7)); }

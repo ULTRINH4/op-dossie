@@ -107,3 +107,21 @@
 /* VD de três dígitos (ameaças de VD 100+) cabe no selo */
 .op-threat .op-stamp { width: 104px; }
 .op-threat .op-stamp__value input { width: 3.4ch; font-size: 2.1rem; text-align: center; }
+
+/* Números grandes (VD 340, PV 1150): o campo cresce com o valor. */
+.op-dossie.op-threat .op-bar__nums input, .op-threat .op-bar__max input { width: 4.4ch; }
+.op-threat .op-stamp__value input { width: 3.6ch; }
+@supports (field-sizing: content) {
+	.op-dossie.op-threat .op-bar__nums input, .op-threat .op-bar__max input,
+	.op-threat .op-stamp__value input { width: auto; field-sizing: content; min-width: 1.5ch; }
+}
+
+/* Presença perturbadora no topo da ficha, com o botão de pedir o teste à mão. */
+.op-threat .op-presenca-faixa { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 0 0 14px; padding: 8px 10px; border: 1px solid rgba(179, 38, 30, .45); border-left-width: 3px; border-radius: 4px; background: rgba(179, 38, 30, .08); font-size: .85rem; }
+.op-threat .op-presenca-faixa__rotulo { font-size: .68rem; letter-spacing: .08em; text-transform: uppercase; color: var(--op-ink-3, #a59a8f); }
+.op-threat .op-presenca-faixa__regra { flex: 1; min-width: 0; }
+.op-threat .op-presenca-faixa label { display: flex; gap: 6px; align-items: center; font-size: .75rem; }
+.op-threat .op-presenca-faixa input { padding: 3px 6px; border: 1px solid var(--op-line, #3a3236); border-radius: 4px; background: rgba(0, 0, 0, .3); color: inherit; }
+.op-threat .op-presenca-faixa input[type="number"] { width: 4.2em; min-width: 0; text-align: center; }
+.op-threat .op-presenca-faixa input[type="text"] { width: 6em; min-width: 0; }
+.op-threat .op-presenca-faixa .op-add { margin-left: auto; }

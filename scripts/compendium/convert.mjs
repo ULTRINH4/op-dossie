@@ -216,7 +216,7 @@ export function ameacaToActor(e) {
 	return {
 		_id: stableId(`ameaca:${e.livro}:${e.id}`),
 		name: e.nome, type: 'ameaca', img, system: s, items: itens,
-		prototypeToken: tokenAmeaca(e.nome, img, s.tamanho),
+		prototypeToken: tokenAmeaca(e.nome, e.token ?? img, s.tamanho),
 		ownership: { default: 0 }
 	};
 }
