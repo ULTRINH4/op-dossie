@@ -28,6 +28,8 @@ No Foundry, em **Sistemas de jogo → Instalar sistema**, cole o link do manifes
 https://github.com/ULTRINH4/op-dossie/releases/latest/download/system.json
 ```
 
+O sistema precisa dos módulos **Sequencer** e **JB2A** (versão gratuita), que fazem as animações. O Foundry oferece instalar os dois junto com o sistema e os mantém ativos em todo mundo do Dossiê. O JB2A é grande (cerca de 1,6 GB).
+
 Ou baixe `op-dossie.zip` na [página de versões](https://github.com/ULTRINH4/op-dossie/releases) e descompacte
 dentro de `Data/systems/op-dossie`.
 
@@ -61,7 +63,7 @@ poderes, rituais, armas, proteções e equipamentos) com os números do Livro de
 - **Lanternas**: lanterna tática, celular, sinalizador, vela e holofote acendem luz no token pelo HUD ou pela ficha
   (a lanterna tática em cone). A lanterna tática também ofusca o alvo marcado. Opcional: em cena escura, agente fora
   de qualquer luz fica cego e deixa de ficar ao entrar numa luz.
-- **Efeitos visuais e sonoros** (com Sequencer e JB2A quando instalados; esperam os dados do Dice So Nice),
+- **Efeitos visuais e sonoros** (animações do Sequencer e do JB2A; esperam os dados do Dice So Nice),
   e alucinações para quem está com a Sanidade baixa ou zerada.
 
 ## Imagens

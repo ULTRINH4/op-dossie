@@ -2,7 +2,7 @@
   "id": "op-dossie",
   "title": "OP Dossiê",
   "description": "<p>Sistema de fã para jogar com as regras de Ordem Paranormal RPG no Foundry VTT: ficha de agente e de ameaça, Regras da Mesa configuráveis, conjuração de rituais, ataques e dano com resistências, turnos com limite de ações e compêndios sem os textos dos livros.</p><p><strong>Este é um conteúdo não oficial, publicado sob a Licença da Comunidade de Ordem Paranormal.</strong> Contém material gerado por inteligência artificial. Contém temas de terror e violência.</p><p><em>Ordem Paranormal RPG foi criado por Rafael Lange (Cellbit) e publicado pela Jambô Editora. Este sistema não tem vínculo, parceria nem aprovação deles.</em></p>",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "url": "https://github.com/ULTRINH4/op-dossie",
   "bugs": "https://github.com/ULTRINH4/op-dossie/issues",
   "readme": "README.md",
@@ -10,6 +10,28 @@
   "compatibility": {
     "minimum": "13",
     "verified": "14"
+  },
+  "relationships": {
+    "requires": [
+      {
+        "id": "sequencer",
+        "type": "module",
+        "manifest": "https://github.com/fantasycalendar/FoundryVTT-Sequencer/releases/latest/download/module.json",
+        "compatibility": {
+          "minimum": "4.3.1"
+        },
+        "reason": "Animações de rituais, ataques, cura e impacto."
+      },
+      {
+        "id": "JB2A_DnD5e",
+        "type": "module",
+        "manifest": "https://github.com/Jules-Bens-Aa/JB2A_DnD5e/releases/latest/download/module.json",
+        "compatibility": {
+          "minimum": "0.9.4"
+        },
+        "reason": "Arte das animações (versão gratuita do JB2A)."
+      }
+    ]
   },
   "authors": [
     {
@@ -229,5 +251,5 @@
   "secondaryTokenAttribute": "recursos.pe",
   "initiative": "1d20",
   "manifest": "https://github.com/ULTRINH4/op-dossie/releases/latest/download/system.json",
-  "download": "https://github.com/ULTRINH4/op-dossie/releases/download/v0.6.0/op-dossie.zip"
+  "download": "https://github.com/ULTRINH4/op-dossie/releases/download/v0.6.1/op-dossie.zip"
 }

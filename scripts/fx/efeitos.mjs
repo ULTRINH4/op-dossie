@@ -1,7 +1,7 @@
 /**
  * Efeitos visuais do Dossiê.
- * Os efeitos próprios funcionam sem módulos (PIXI do próprio Foundry). Com Sequencer + JB2A ativos,
- * as animações do JB2A tocam junto. Cada jogador escolhe: completo, reduzido ou desligado.
+ * Os efeitos próprios usam o PIXI do Foundry; as animações do JB2A tocam junto pelo Sequencer.
+ * Os dois módulos são dependências do sistema (system.json); sem eles, sobram só os efeitos próprios. Cada jogador escolhe: completo, reduzido ou desligado.
  * Tudo nasce de eventos que chegam a todos os clientes (mensagem criada, ator alterado),
  * então cada um desenha na própria tela, sem socket.
  */
