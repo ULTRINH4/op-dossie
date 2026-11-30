@@ -462,6 +462,6 @@ async function aplicarNosSelecionados(total, mult, tipo, alvos = [], card = null
 		const rd = uuid && card ? rdBloqueio(card, uuid) : 0;
 		const valor = Math.max(Math.floor(total * mult) - rd, 0);
 		if (rd) ui.notifications.info(`${a.name} bloqueou: RD ${rd} contra este ataque.`);
-		await a.aplicarDano(valor, tipo);
+		await a.aplicarDano(valor, tipo, { semSom: !!card });
 	}
 }

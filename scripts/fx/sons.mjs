@@ -15,9 +15,12 @@ export const EVENTOS = {
 	'tiro-espingarda': { nome: 'Tiro de espingarda', grupo: 'Armas' },
 	flecha: { nome: 'Arco, besta ou arremesso', grupo: 'Armas' },
 	golpe: { nome: 'Golpe corpo a corpo', grupo: 'Armas' },
-	'golpe-acerto': { nome: 'Golpe acertando', grupo: 'Armas' },
+	'golpe-acerto': { nome: 'Golpe acertando (impacto)', grupo: 'Armas' },
+	'corte-acerto': { nome: 'Golpe acertando (corte)', grupo: 'Armas' },
+	'perfuracao-acerto': { nome: 'Golpe ou flecha acertando (perfuração)', grupo: 'Armas' },
+	'tiro-acerto': { nome: 'Tiro acertando', grupo: 'Armas' },
 	errou: { nome: 'Ataque errado', grupo: 'Armas' },
-	impacto: { nome: 'Dano sofrido', grupo: 'Combate' },
+	impacto: { nome: 'Dano sofrido (perigos, quedas, sem arma)', grupo: 'Combate' },
 	cura: { nome: 'Cura', grupo: 'Combate' },
 	poder: { nome: 'Uso de poder', grupo: 'Combate' },
 	'sangue-conjurar': { nome: 'Sangue: conjurar', grupo: 'Rituais' },
@@ -38,6 +41,9 @@ export const EVENTOS = {
 /** Variantes padrão disponíveis em sounds/ (preenchido com o que foi incluído no sistema). */
 const VARIANTES = {
 	'conhecimento-acerto': 3,
+	'corte-acerto': 1,
+	'perfuracao-acerto': 1,
+	'tiro-acerto': 1,
 	'conhecimento-conjurar': 3,
 	'coracao': 3,
 	'cura': 3,
@@ -46,8 +52,8 @@ const VARIANTES = {
 	'errou': 3,
 	'flecha': 3,
 	'golpe': 3,
-	'golpe-acerto': 3,
-	'impacto': 3,
+	'golpe-acerto': 1,
+	'impacto': 1,
 	'loucura': 3,
 	'medo-acerto': 2,
 	'medo-conjurar': 2,
@@ -63,7 +69,7 @@ const VARIANTES = {
 };
 
 /** Se um evento não tem arquivo, usa o de um parecido. */
-const RESERVA = { 'tiro-fuzil': 'tiro-pistola', 'tiro-espingarda': 'tiro-fuzil', 'golpe-acerto': 'impacto', flecha: 'golpe', errou: 'golpe' };
+const RESERVA = { 'tiro-fuzil': 'tiro-pistola', 'tiro-espingarda': 'tiro-fuzil', 'golpe-acerto': 'impacto', 'corte-acerto': 'golpe-acerto', 'perfuracao-acerto': 'corte-acerto', 'tiro-acerto': 'impacto', flecha: 'golpe', errou: 'golpe' };
 
 export function registrarConfigSons() {
 	game.settings.register(SYSTEM_ID, 'sons', {
@@ -90,6 +96,17 @@ function arquivos(chave, visitados = new Set()) {
 	visitados.add(chave);
 	const r = RESERVA[chave];
 	return r && !visitados.has(r) ? arquivos(r, visitados) : [];
+}
+
+/** Som do acerto: arma de fogo, ou o tipo de dano da arma (impacto, corte, perfuração). */
+export function somDoAcerto(arma, tipoDano) {
+	const s = arma?.system ?? {};
+	if (s.tipo === 'fogo') return 'tiro-acerto';
+	const t = String(tipoDano || s.dano?.tipo || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+	if (t.startsWith('corte')) return 'corte-acerto';
+	if (t.startsWith('perfura')) return 'perfuracao-acerto';
+	if (s.tipo === 'disparo' || s.tipo === 'arremesso') return 'perfuracao-acerto';
+	return 'golpe-acerto';
 }
 
 /** Qual tiro: pelo nome da arma. */

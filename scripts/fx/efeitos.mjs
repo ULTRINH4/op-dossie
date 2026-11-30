@@ -7,7 +7,7 @@
  */
 import { SYSTEM_ID } from '../config.mjs';
 import { worldRules } from '../rules/table-rules.mjs';
-import { tocar, somDaArma } from './sons.mjs';
+import { tocar, somDaArma, somDoAcerto } from './sons.mjs';
 import { atualizarAlucinacoes, abafarAudio } from './alucinacoes.mjs';
 
 const COR = { sangue: 0xd0312d, morte: 0x8a8590, conhecimento: 0xe0b23a, energia: 0x9b5cff, medo: 0xf2f2f2, '': 0xb3261e };
@@ -225,7 +225,7 @@ function efeitoDano(message, d, cardId) {
 	if (f.arma) {
 		const alvos = (d.alvos ?? []).map(tokenDoAlvo).filter(Boolean);
 		const arma = origem?.actor?.items.get(f.arma.itemId);
-		if (alvos.length) tocar(arma?.system.tipo === 'corpo a corpo' ? 'golpe-acerto' : 'impacto');
+		if (alvos.length) tocar(somDoAcerto(arma, d.tipo));
 		for (const a of alvos) {
 			if (temJB2A() && completo() && jb2aExiste(JB2A_IMPACTO.arma)) new Sequence().effect().file(JB2A_IMPACTO.arma).atLocation(a).scaleToObject(1.3).play();
 			else explosao(a.center, Math.max(a.w, a.h) * 0.8, 0xffb347, 500);
@@ -288,19 +288,19 @@ function registrarDiferencas() {
 	});
 	Hooks.on('updateActor', (actor, changes, options) => {
 		const d = options.opFx;
-		if (d) mostrarDiferencas(actor, d);
+		if (d) mostrarDiferencas(actor, d, options);
 		if (actor === game.user.character) atualizarTelaSanidade();
 	});
 }
 
-function mostrarDiferencas(actor, d) {
+function mostrarDiferencas(actor, d, options = {}) {
 	if (!ligado()) return;
 	const esconder = actor.type === 'ameaca' && !game.user.isGM && worldRules().automacao?.ocultarDanoAmeacas;
 	for (const token of actor.getActiveTokens(true)) {
 		if (token.document.hidden && !game.user.isGM) continue;
 		let atraso = 0;
 		const mostra = (txt, cor) => { setTimeout(() => texto(token, txt, cor), atraso); atraso += 260; };
-		if (d.pv < 0) { mostra(esconder ? '−?' : `${d.pv}`.replace('-', '−'), COR_DANO); tremer(token); tocar('impacto'); }
+		if (d.pv < 0) { mostra(esconder ? '−?' : `${d.pv}`.replace('-', '−'), COR_DANO); tremer(token); if (!options.opSemSom) tocar('impacto'); }
 		if (d.pv > 0) {
 			tocar('cura');
 			mostra(esconder ? '+?' : `+${d.pv}`, COR_CURA);

@@ -22,6 +22,9 @@ Feito com ffmpeg 6.1 (ffmpeg-static):
 
 ## Armas de fogo
 
+Em 30/11/2026 os tiros foram cortados em 0,9 s (fade-out nos últimos 0,3 s) e passaram por um
+limitador com +6 dB de ganho (pico em -1,5 dBFS); o fuzil 3, mais alto que os outros, levou -8 dB.
+
 Fonte: **The Free Firearm Sound Library**, de Ben Jaszczak, Brian Nelson, Kevin Heras e
 Matthew Nanney. Gravações reais, CC0.
 https://opengameart.org/content/the-free-firearm-sound-library (arquivo `Prepared SFX Library.7z`)
@@ -63,16 +66,21 @@ https://opengameart.org/content/swish-bamboo-stick-weapon-swhoshes (arquivo `swo
 | golpe-1.ogg | `swosh-03.flac` | arquivo inteiro |
 | golpe-2.ogg | `swosh-13.flac` | arquivo inteiro |
 
-## Acertos corpo a corpo e dano
+## Acertos e dano sofrido
 
-| Arquivo | Fonte (CC0) | Original | Tratamento |
+Escolhidos pelo mestre numa prévia em 30/11/2026. Os do Freesound vêm da prévia pública
+(MP3 de 128 kbps) da página de cada som, que mostra a licença "Creative Commons 0".
+Tratamento comum: mono 44,1 kHz, silêncio inicial removido, recorte de 0,6 a 0,8 s com fade-out
+de 150 ms e volume ajustado pelos primeiros 300 ms (RMS de -26 dB nos acertos, -23 dB no dano
+sofrido), para ficarem uns 5 dB abaixo do disparo.
+
+| Arquivo | Evento | Fonte (CC0) | Original |
 |---|---|---|---|
-| golpe-acerto-1.ogg | "Punch", qubodup: https://opengameart.org/content/punch (`qubodupPunch.7z`) | `qubodupPunch01.flac` | inteiro |
-| golpe-acerto-2.ogg | idem | `qubodupPunch04.flac` | inteiro |
-| golpe-acerto-3.ogg | "Impact Sounds", Kenney: https://kenney.nl/assets/impact-sounds | `impactPunch_heavy_000.ogg` | inteiro |
-| impacto-1.ogg | "Impact", qubodup: https://opengameart.org/content/impact (`qubodupImpact.7z`) | `qubodupImpactMeat02.flac` | inteiro |
-| impacto-2.ogg | "Impact Sounds", Kenney: https://kenney.nl/assets/impact-sounds | `impactSoft_heavy_001.ogg` | inteiro |
-| impacto-3.ogg | "40 wet towel club/pound/hit/attack sounds", qubodup: https://opengameart.org/content/40-wet-towel-clubpoundhitattack-sounds (`wet_towel_on_body.7z`) | `wet_towel_on_body-02.flac` | inteiro |
+| tiro-acerto-1.ogg | tiro acertando | "Hit Impact", MadPanCake: https://freesound.org/people/MadPanCake/sounds/660770/ | prévia `660770_5334162-hq.mp3`, recorte de 0,6 s |
+| golpe-acerto-1.ogg | golpe acertando (impacto) | "Thwack sounds", AntumDeluge (Jordan Irwin): https://opengameart.org/content/thwack-sounds (`thwack-1.0.zip`) | `PCM/thwack-03.wav`, recorte de 0,6 s |
+| corte-acerto-1.ogg | golpe acertando (corte) | "slashkut", Abyssmal: https://freesound.org/people/Abyssmal/sounds/35213/ | prévia `35213_307822-hq.mp3`, recorte de 0,7 s |
+| perfuracao-acerto-1.ogg | golpe ou flecha acertando (perfuração) | "Knife Stab", Mixedupmoviestuff: https://freesound.org/people/Mixedupmoviestuff/sounds/179222/ | prévia `179222_3337554-hq.mp3`, recorte de 0,8 s |
+| impacto-1.ogg | dano sofrido (perigos, quedas, sem arma) | "Light Body thud (on clothing)", JonasTisell: https://freesound.org/people/JonasTisell/sounds/496187/ | prévia `496187_3910073-hq.mp3`, recorte de 0,6 s |
 
 ## Cura, poder, coração, loucura
 

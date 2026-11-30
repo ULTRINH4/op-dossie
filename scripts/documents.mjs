@@ -60,7 +60,9 @@ export class OpActor extends Actor {
 	 * Aplica dano considerando resistências. Dano mental vai para a Sanidade (ou PD sem Sanidade).
 	 * @returns {Promise<number>} dano efetivo
 	 */
-	async aplicarDano(valor, tipo) {
+	async aplicarDano(valor, tipo, { semSom = false } = {}) {
+		// semSom: o dano veio de um cartão de ataque ou ritual, que já tocou o som do acerto.
+		const op = semSom ? { opSemSom: true } : {};
 		let dano = Math.max(Number(valor) || 0, 0);
 		const s = this.system;
 		if (this.type === 'ameaca') {
@@ -69,13 +71,13 @@ export class OpActor extends Actor {
 				if (s.vulnerabilidades?.includes(tipo)) dano *= 2;
 				dano = Math.max(dano - (s.resistencias?.[tipo] ?? 0) - modsCondicoes(this).rd, 0);
 			}
-			await this.update({ 'system.pv.valor': s.pv.valor - dano });
+			await this.update({ 'system.pv.valor': s.pv.valor - dano }, op);
 			return this.#avisarDano(dano, tipo);
 		}
 		dano = Math.max(dano - (s.resistencias?.[tipo] ?? 0) - (tipo === 'mental' ? 0 : modsCondicoes(this).rd), 0);
 		if (tipo === 'mental') {
 			const k = s.semSanidade ? 'pd' : 'san';
-			await this.update({ [`system.recursos.${k}.valor`]: Math.max(s.recursos[k].valor - dano, 0) });
+			await this.update({ [`system.recursos.${k}.valor`]: Math.max(s.recursos[k].valor - dano, 0) }, op);
 			return this.#avisarDano(dano, tipo, k === 'pd' ? 'PD' : 'SAN');
 		}
 		const temp = s.recursos.pv.temp;
@@ -84,7 +86,7 @@ export class OpActor extends Actor {
 		await this.update({
 			'system.recursos.pv.temp': temp - doTemp,
 			'system.recursos.pv.valor': pvDepois
-		});
+		}, op);
 		// Dano massivo: metade ou mais dos PV de uma vez, sem zerar (OPRPG p. 88).
 		const { verificarDanoMassivo } = await import('./automation/opcionais.mjs');
 		await verificarDanoMassivo(this, dano, pvDepois);
