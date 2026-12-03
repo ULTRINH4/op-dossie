@@ -22,6 +22,7 @@ export class AmeacaData extends foundry.abstract.TypeDataModel {
 			atributos: new fields.SchemaField(Object.fromEntries(Object.keys(ATRIBUTOS).map(k => [k, new fields.SchemaField({ valor: int(1, { min: 0 }) })]))),
 			pv: new fields.SchemaField({ valor: int(10), max: int(10, { min: 0 }) }),
 			defesa: int(10),
+			ritualDT: int(15, { min: 0 }),   // DT para resistir aos rituais desta ameaça
 			deslocamento: str('9m'),
 			sentidos: str(''),
 			percepcao: teste(1, 0),
@@ -44,7 +45,7 @@ export class AmeacaData extends foundry.abstract.TypeDataModel {
 	prepareDerivedData() {
 		this.condicoes = modsCondicoes(this.parent);
 		this.defesaTotal = this.defesa - this.condicoes.defesa;
-		this.dtRitual = 15;
+		this.dtRitual = this.ritualDT;
 	}
 
 	getRollData() {

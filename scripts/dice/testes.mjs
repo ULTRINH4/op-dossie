@@ -8,15 +8,11 @@ import { gastarMunicao, resumoMunicao } from '../automation/municao.mjs';
 import { alvosAtuais, atorDoAlvo, nomeDoAlvo, htmlAlvos, attrAlvos } from '../automation/alvos.mjs';
 import { mostrarDados, gravarNoCartao, resultados, chaveFlag } from './no-cartao.mjs';
 import { REACOES, podeReagir, reagir, contraAtacar, defesaNoCartao, bonusEsquiva, rdBloqueio, rotuloDefesa } from '../automation/reacoes.mjs';
+import { formulaTeste, multiplicarDados } from './formulas.mjs';
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? ''));
 
-export function formulaTeste(dados, bonus = 0) {
-	const d = Number(dados) || 0;
-	// Abaixo de 1 dado: rola 2 (mais um por dado faltando) e fica com o pior (Livro de Regras, p. 15).
-	const base = d > 0 ? `${d}d20kh` : `${2 - d}d20kl`;
-	const b = Number(bonus) || 0;
-	return b ? `${base} ${b > 0 ? '+' : '-'} ${Math.abs(b)}` : base;
-}
+// As fórmulas ficam em formulas.mjs (sem Foundry, com testes); continuam exportadas daqui para quem já importa.
+export { formulaTeste, multiplicarDados };
 
 /** Janela rápida de ajustes (Shift pula). */
 async function ajustes(titulo) {
@@ -58,7 +54,7 @@ export async function rolarTeste({ actor, dados, bonus = 0, titulo, event, dt = 
 	const ok = dt != null ? roll.total >= dt : null;
 	await roll.toMessage({
 		speaker: ChatMessage.getSpeaker({ actor, token: actor.token }),
-		flavor: `<span class="op-flavor">${titulo}${dt != null ? ` · DT ${dt} · <strong class="${ok ? 'op-ok' : 'op-fail'}">${ok ? 'sucesso' : 'falha'}</strong>` : ''}</span>${nota ? `<small class="op-cond-note">${nota}</small>` : ''}`,
+		flavor: `<span class="op-flavor">${esc(titulo)}${dt != null ? ` · DT ${dt} · <strong class="${ok ? 'op-ok' : 'op-fail'}">${ok ? 'sucesso' : 'falha'}</strong>` : ''}</span>${nota ? `<small class="op-cond-note">${esc(nota)}</small>` : ''}`,
 		flags: { [SYSTEM_ID]: { teste: { titulo, dt }, ...extraFlags } }
 	});
 	return roll;
@@ -92,7 +88,7 @@ export async function rolarAtaque({ actor, item, contraAtaque = false }) {
 	return ChatMessage.create({
 		speaker: ChatMessage.getSpeaker({ actor, token: actor.token }),
 		content: `<div class="op-dossie op-chatcard op-weapon">
-			<header class="op-chatcard__head"><img src="${item.img}" alt="">
+			<header class="op-chatcard__head"><img src="${esc(item.img)}" alt="">
 				<div><p class="op-chatcard__eyebrow">${contraAtaque ? 'Contra-ataque · ' : ''}${NOME_TIPO[s.tipo] ?? 'arma'} · ${nomePericia}</p><h3>${esc(item.name)}</h3></div></header>
 			<dl class="op-chatcard__stats">${stats}</dl>
 			<ol class="op-steps">
@@ -126,7 +122,7 @@ async function atacarDoCartao(card, event) {
 	}
 	const mun = await gastarMunicao(actor, item);
 	if (!mun.ok) return null;
-	const pen = penalidadeDados(actor, { pericia, ataque: true, corpoACorpo: s.tipo === 'corpo a corpo' });
+	const pen = penalidadeDados(actor, { pericia, ataque: true, corpoACorpo: s.tipo === 'corpo a corpo', arma: item });
 	// Teste do bloco do livro (dados próprios) ou da perícia de quem ataca.
 	const formula = s.testeDados > 0
 		? formulaTeste(s.testeDados + adj.dados - pen.n, (s.bonusAtaque || 0) + adj.bonus)
@@ -213,7 +209,8 @@ function renderCartaoArma(message, html) {
 	const acertosDe = (t) => alvos.filter(a => a.defesa == null || t >= a.defesa);
 	const linhas = serie.map((r, i) => {
 		const hit = acertosDe(r.total);
-		const resumo = r.critico ? 'Crítico!' : alvos.length ? `acertou ${hit.length} de ${alvos.length}` : 'sem alvo marcado';
+		// Crítico é um acerto com o dado na margem: se não acertou ninguém, é só um erro.
+		const resumo = r.critico && (hit.length || !alvos.length) ? 'Crítico!' : alvos.length ? `acertou ${hit.length} de ${alvos.length}` : 'sem alvo marcado';
 		const rot = serie.length > 1 ? `${i + 1}º ataque` : 'Ataque';
 		return `<div class="op-card__test ${hit.length || !alvos.length ? 'is-ok' : 'is-fail'}"><span>${rot} <strong>${r.total}</strong>${htmlDados(r.dados)}</span><span>${resumo}</span></div>`;
 	}).join('');
@@ -280,20 +277,15 @@ function botoesDefesa(message, passo, { corpoACorpo, ataqueFeito, errouAlvo = ()
 	}
 }
 
-/** "2d6+1" ×3 → "6d6+1": multiplica só os dados. */
-export function multiplicarDados(formula, mult) {
-	return String(formula).replace(/(\d*)d(\d+)/g, (m, n, f) => `${(Number(n) || 1) * mult}d${f}`);
-}
-
 export function botaoDano(formula, titulo, tipo, rotulo, alvos = []) {
 	const nome = TIPOS_DANO[tipo] ?? '';
-	return `<button type="button" class="op-btn-roll" data-op-roll="${encodeURIComponent(formula)}" data-op-title="${encodeURIComponent(titulo)}" data-op-type="${tipo ?? ''}"${attrAlvos(alvos)}>
-		<i class="fa-solid fa-burst" aria-hidden="true"></i> ${rotulo} <small>${formula}${nome ? ` ${nome.toLowerCase()}` : ''}</small></button>`;
+	return `<button type="button" class="op-btn-roll" data-op-roll="${encodeURIComponent(formula)}" data-op-title="${encodeURIComponent(titulo)}" data-op-type="${esc(tipo ?? '')}"${attrAlvos(alvos)}>
+		<i class="fa-solid fa-burst" aria-hidden="true"></i> ${esc(rotulo)} <small>${esc(formula)}${nome ? ` ${nome.toLowerCase()}` : ''}</small></button>`;
 }
 
 export function botaoCura(formula, titulo, alvos = []) {
 	return `<button type="button" class="op-btn-roll" data-op-roll="${encodeURIComponent(formula)}" data-op-title="${encodeURIComponent(titulo)}" data-op-type="cura"${attrAlvos(alvos)}>
-		<i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Cura <small>${formula}</small></button>`;
+		<i class="fa-solid fa-heart-pulse" aria-hidden="true"></i> Cura <small>${esc(formula)}</small></button>`;
 }
 
 /** Quem pode usar cada botão: desliga para os outros e explica no title. */

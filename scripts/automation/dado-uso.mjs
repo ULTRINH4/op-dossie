@@ -8,6 +8,7 @@
 import { SYSTEM_ID } from '../config.mjs';
 import { worldRules } from '../rules/table-rules.mjs';
 
+const esc = (t) => foundry.utils.escapeHTML(String(t ?? ''));
 export const ESCADA = [12, 10, 8, 6, 4];
 const PADRAO = { municao: 10, medico: 6, gasto: 8, outro: 8 };
 const NOME_TIPO = { municao: 'munição', medico: 'item médico', gasto: 'item de gasto', outro: 'item' };
@@ -92,7 +93,7 @@ export async function rolarDadoUso(item, { motivo = '' } = {}) {
 	await roll.toMessage({
 		speaker: ChatMessage.getSpeaker({ actor }),
 		flavor: `<div class="op-dossie op-dado-uso ${classe}">
-			<header><img src="${item.img}" alt=""><div><h3>${item.name}</h3><p>Dado de uso · d${dado}${motivo ? ` · ${motivo}` : ''}</p></div></header>
+			<header><img src="${esc(item.img)}" alt=""><div><h3>${esc(item.name)}</h3><p>Dado de uso · d${dado}${motivo ? ` · ${esc(motivo)}` : ''}</p></div></header>
 			<p class="op-dado-uso__res">${roll.total}: ${texto}</p></div>`,
 		flags: { [SYSTEM_ID]: { dadoUso: { item: item.uuid, dado, total: roll.total } } }
 	});

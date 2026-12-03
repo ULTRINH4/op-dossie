@@ -35,6 +35,8 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			interesseRemover: AgenteSheet.#interesseRemover,
 			folga: AgenteSheet.#folga,
 			folgaEncerrar: AgenteSheet.#folgaEncerrar,
+			extraCriar: AgenteSheet.#extraCriar,
+			extraRemover: AgenteSheet.#extraRemover,
 			rolarAtributo: AgenteSheet.#rolarAtributo,
 			rolarPericia: AgenteSheet.#rolarPericia,
 			usar: AgenteSheet.#usar,
@@ -123,6 +125,8 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		ctx.bars = [bar('pv', 'Vida')];
 		if (s.semSanidade) ctx.bars.push(bar('pd', 'Determinação'));
 		else ctx.bars.push(bar('san', 'Sanidade'), bar('pe', 'Esforço'));
+		ctx.afinidades = [{ value: '', label: 'Nenhuma' }, ...Object.entries(ELEMENTOS).filter(([k]) => k !== 'medo').map(([value, e]) => ({ value, label: e.nome }))];
+		ctx.extras = s.recursosExtras.map((r, i) => ({ i, ...r }));
 		ctx.perRound = { label: `${ctx.costLabel}/rodada`, value: s.limitePE };
 
 		ctx.attrs = Object.entries(ATRIBUTOS).map(([key, a]) => ({ key, ...a, value: s.atributos[key].valor }));
@@ -165,9 +169,13 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			critical: `${i.system.critico.margem}/×${i.system.critico.multiplicador}`,
 			range: i.system.corpoACorpo && i.system.tipo === 'corpo a corpo' ? 'Corpo a corpo' : (i.system.alcance || '—'),
 			ammo: resumoMunicao(actor, i), ammoEmpty: resumoMunicao(actor, i) === 'sem munição',
-			reload: usaMunicao(i) && worldRules().opcionais?.municao && i.system.tipo === 'fogo'
+			reload: usaMunicao(i) && worldRules().opcionais?.municao && i.system.tipo === 'fogo',
+			noProf: !s.sabeUsar(i), noProfTip: 'Sem proficiência: −2 dados no ataque'
 		}));
-		ctx.protections = items.filter(i => i.type === 'protecao').map(i => row(i, { defense: i.system.defesa }));
+		ctx.protections = items.filter(i => i.type === 'protecao').map(i => row(i, {
+			defense: i.system.defesa, penalty: i.system.penalidade ? `−${Math.abs(i.system.penalidade)}` : '',
+			noProf: i.system.equipado && s.protecaoSemProficiencia.includes(i.name), noProfTip: 'Sem proficiência: −2 dados em testes de Força e Agilidade'
+		}));
 		ctx.resistances = Object.entries(TIPOS_DANO).map(([key, label]) => ({ key, label, value: s.resistencias[key], paranormal: DANO_PARANORMAL.includes(key) }));
 		ctx.ritualCircles = [1, 2, 3, 4].map(circle => ({
 			circle, label: `${circle}º círculo`,
@@ -246,6 +254,22 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		for (const el of this.element.querySelectorAll('[data-action="grau"]')) {
 			el.addEventListener('contextmenu', (ev) => { ev.preventDefault(); AgenteSheet.#grau.call(this, { button: 2 }, el); });
 		}
+		for (const input of this.element.querySelectorAll('input[data-extra-campo]')) {
+			input.addEventListener('change', (ev) => {
+				ev.stopPropagation();
+				const el = ev.currentTarget;
+				const lista = this.#extras();
+				const r = lista[Number(el.closest('[data-extra]').dataset.extra)];
+				if (!r) return;
+				const campo = el.dataset.extraCampo;
+				if (campo === 'nome') r.nome = el.value.trim();
+				else if (campo === 'max') r.max = Math.max(Math.trunc(Number(el.value) || 0), 0);
+				else r.valor = Math.trunc(Number(el.value) || 0);
+				// Com máximo definido, o valor fica entre 0 e o máximo; sem máximo (0), é um contador solto.
+				if (r.max > 0) r.valor = Math.clamp(r.valor, 0, r.max);
+				this.document.update({ 'system.recursosExtras': lista });
+			});
+		}
 		for (const input of this.element.querySelectorAll('input[data-item-field]')) {
 			input.addEventListener('change', (ev) => {
 				ev.stopPropagation();
@@ -283,6 +307,15 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const i = interessesDe(this.document).find(x => x.id === target.closest('[data-interesse]').dataset.interesse);
 		if (i) fazerFolga(this.document, i);
 	}
+	/** Recursos extras: contadores livres do personagem (a lista inteira é gravada a cada mudança). */
+	#extras() { return this.document.system.toObject().recursosExtras; }
+	static async #extraCriar() {
+		await this.document.update({ 'system.recursosExtras': [...this.#extras(), { nome: 'Recurso', valor: 0, max: 0 }] });
+	}
+	static async #extraRemover(event, target) {
+		const i = Number(target.closest('[data-extra]').dataset.extra);
+		await this.document.update({ 'system.recursosExtras': this.#extras().filter((_, k) => k !== i) });
+	}
 	static async #folgaEncerrar() { await encerrarFolga(this.document); }
 	static #rolarAtributo(event, target) { this.document.rolarAtributo(target.closest('[data-key]').dataset.key, { event }); }
 	static #rolarPericia(event, target) { this.document.rolarPericia(target.closest('[data-key]').dataset.key, { event }); }
@@ -298,7 +331,8 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const row = target.closest('[data-item-id],[data-effect-id]');
 		if (row?.dataset.effectId) return this.#efeito(row)?.delete();
 		const i = this.#item(target);
-		if (i) await i.deleteDialog?.() ?? i.delete();
+		// deleteDialog devolve nulo quando a pessoa cancela: nada de apagar por conta própria nesse caso.
+		if (i) await i.deleteDialog();
 	}
 	static #expandir(event, target) {
 		const id = target.closest('[data-item-id]')?.dataset.itemId;
@@ -311,7 +345,7 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const step = Number(target.dataset.step) * (event.shiftKey ? 5 : 1);
 		const r = this.document.system.recursos[key];
 		const max = key === 'pv' ? r.max + 999 : r.max;
-		await this.document.update({ [`system.recursos.${key}.valor`]: Math.min(r.valor + step, max) });
+		await this.document.update({ [`system.recursos.${key}.valor`]: Math.clamp(r.valor + step, 0, max) });
 	}
 	static async #grau(event, target) {
 		const key = target.closest('[data-key]').dataset.key;
@@ -350,7 +384,7 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const type = target.dataset.effectType;
 		await this.document.createEmbeddedDocuments('ActiveEffect', [{
 			name: 'Novo efeito', img: 'icons/svg/aura.svg', origin: this.document.uuid,
-			disabled: type === 'inactive', duration: type === 'temporary' ? { rounds: 1 } : {}
+			disabled: type === 'inactive', duration: type === 'temporary' ? { value: 1, units: 'rounds' } : {}
 		}]);
 	}
 }

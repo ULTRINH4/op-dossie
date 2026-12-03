@@ -29,6 +29,7 @@
 				{{#if editable}}<div class="op-bar__btns"><button type="button" data-action="pv" data-step="-1" aria-label="Diminuir PV">−</button><button type="button" data-action="pv" data-step="1" aria-label="Aumentar PV">+</button></div>{{/if}}
 			</div>
 			<div class="op-chipstat"><span>Defesa</span>{{#if edit}}<input type="number" name="system.defesa" value="{{system.defesa}}">{{else}}<strong>{{system.defesa}}</strong>{{/if}}</div>
+			{{#if (or edit temRituais)}}<div class="op-chipstat" data-tooltip="DT para resistir aos rituais desta ameaça"><span>DT de ritual</span>{{#if edit}}<input type="number" min="0" name="system.ritualDT" value="{{system.ritualDT}}">{{else}}<strong>{{system.ritualDT}}</strong>{{/if}}</div>{{/if}}
 			<div class="op-chipstat"><span>Deslocamento</span>{{#if edit}}<input type="text" name="system.deslocamento" value="{{system.deslocamento}}">{{else}}<strong>{{system.deslocamento}}</strong>{{/if}}</div>
 		</div>
 		{{#if (or edit system.sentidos)}}

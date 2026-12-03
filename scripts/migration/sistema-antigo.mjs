@@ -294,7 +294,7 @@ export async function oferecerConversao() {
 	if (!game.user.isActiveGM) return;
 	const antigos = atoresAntigos();
 	if (!antigos.length) return;
-	const nomes = antigos.map(a => `<li>${a._source.name} <small>(${a._source.type === 'agent' ? 'agente' : 'ameaça'})</small></li>`).join('');
+	const nomes = antigos.map(a => `<li>${foundry.utils.escapeHTML(String(a._source.name ?? ''))} <small>(${a._source.type === 'agent' ? 'agente' : 'ameaça'})</small></li>`).join('');
 	const ok = await foundry.applications.api.DialogV2.confirm({
 		window: { title: 'Personagens do sistema antigo', icon: 'fa-solid fa-right-left' },
 		classes: ['op-dossie'],
@@ -306,7 +306,7 @@ export async function oferecerConversao() {
 	if (!ok) return;
 	ui.notifications.info('Convertendo personagens…');
 	const r = await converterTudo();
-	const lista = (arr) => arr.length ? `<ul>${arr.map(x => `<li>${x}</li>`).join('')}</ul>` : '<p>Nenhum.</p>';
+	const lista = (arr) => arr.length ? `<ul>${arr.map(x => `<li>${foundry.utils.escapeHTML(String(x))}</li>`).join('')}</ul>` : '<p>Nenhum.</p>';
 	await foundry.applications.api.DialogV2.prompt({
 		window: { title: 'Conversão concluída', icon: 'fa-solid fa-check' }, classes: ['op-dossie'],
 		content: `<p><strong>${r.convertidos.length}</strong> convertidos. ${r.tokens} token(s) não vinculados tiveram as alterações zeradas.</p>

@@ -5,12 +5,15 @@
  * O cartão segue a ordem da mesa: custo do conjurador → resistência dos alvos → dano/efeito.
  */
 import { SYSTEM_ID, ELEMENTOS, EXECUCAO, ALCANCE, DURACAO } from '../config.mjs';
-import { rolarTeste, botaoDano, botaoCura, controlaFalante, formulaTeste } from '../dice/testes.mjs';
+import { botaoDano, botaoCura, controlaFalante, formulaTeste } from '../dice/testes.mjs';
 import { mostrarDados, gravarNoCartao, resultados } from '../dice/no-cartao.mjs';
 import { alvosAtuais, htmlAlvos } from './alvos.mjs';
 import { modsCondicoes } from './condicoes.mjs';
 import { gastarAcao } from './acoes.mjs';
+import { bloqueios } from '../rules/limites.mjs';
+import { worldRules } from '../rules/table-rules.mjs';
 
+const esc = (t) => foundry.utils.escapeHTML(String(t ?? ''));
 const PERM_MEDO = { normal: 1, discente: 2, verdadeiro: 3 };
 
 export function formasDoRitual(item) {
@@ -21,7 +24,7 @@ export function formasDoRitual(item) {
 		const f = s[id];
 		if (!f) continue;
 		const req = [f.circuloMin ? `requer ${f.circuloMin}º círculo` : '', f.afinidade ? 'requer afinidade' : ''].filter(Boolean).join(' e ');
-		formas.push({ id, nome, custo: base + (f.custoExtra || 0), texto: f.texto, dano: f.dano ?? s.dano, req });
+		formas.push({ id, nome, custo: base + (f.custoExtra || 0), texto: f.texto, dano: f.dano ?? s.dano, req, circuloMin: f.circuloMin ?? null, afinidade: !!f.afinidade });
 	}
 	return formas;
 }
@@ -37,17 +40,22 @@ export async function conjurarRitual(actor, item) {
 	const pool = a.semSanidade ? 'pd' : 'pe';
 	const POOL = pool.toUpperCase();
 	const atual = npc ? Infinity : actor.recursoDisponivel(pool);
-	const limite = npc ? 0 : a.limitePE ?? 0;
+	const limite = npc ? 0 : a.limiteRitual ?? a.limitePE ?? 0;
+	// Bloqueia para o jogador; o mestre vê o motivo e pode conjurar mesmo assim.
+	const bloquear = !npc && worldRules().automacao?.bloquearLimites !== false;
+	const mestre = game.user.isGM;
 	const medo = s.elemento === 'medo';
 	const formas = formasDoRitual(item);
 	const alquebrado = modsCondicoes(actor).custoExtra;
 	for (const f of formas) f.custo += alquebrado;
 
 	const opcoes = formas.map((f, i) => {
-		const acima = limite && f.custo > limite;
-		const falta = f.custo > atual;
-		const notas = [npc ? '' : f.req, acima ? `acima do seu limite por turno (${limite})` : '', falta ? `você tem ${atual} ${POOL}` : ''].filter(Boolean).join(' · ');
-		return `<label class="op-cast__opt ${falta ? 'is-blocked' : ''}">
+		const motivos = npc ? [] : bloqueios({ custo: f.custo, circuloMin: f.circuloMin, afinidade: f.afinidade, elemento: s.elemento }, { limite, circuloMax: a.circuloMax, afinidade: a.afinidade });
+		const semRecurso = f.custo > atual;
+		f.motivos = motivos;
+		const falta = semRecurso || (bloquear && !mestre && motivos.length > 0);
+		const notas = [...motivos, motivos.length && bloquear && mestre ? 'o mestre pode ignorar' : '', semRecurso ? `você tem ${atual} ${POOL}` : ''].filter(Boolean).join(' · ');
+		return `<label class="op-cast__opt ${falta ? 'is-blocked' : ''} ${motivos.length ? 'is-warn' : ''}">
 			<input type="radio" name="forma" value="${f.id}" ${i === 0 && !falta ? 'checked' : ''} ${falta ? 'disabled' : ''}>
 			<span class="op-cast__name">${f.nome}</span><span class="op-cast__cost">${npc ? '' : `${f.custo} ${POOL}`}</span>
 			${notas ? `<span class="op-cast__note">${notas}</span>` : ''}</label>`;
@@ -58,7 +66,7 @@ export async function conjurarRitual(actor, item) {
 		classes: ['op-dossie', 'op-cast-dialog'],
 		content: `<div class="op-cast">
 			<p class="op-cast__meta"><span class="op-cast__el op-el--${s.elemento}">${ELEMENTOS[s.elemento]?.nome ?? ''}</span>
-			${s.circulo}º círculo · ${EXECUCAO[s.execucao] ?? ''} · ${s.alcance.texto || ALCANCE[s.alcance.chave] || ''}</p>
+			${s.circulo}º círculo · ${EXECUCAO[s.execucao] ?? ''} · ${esc(s.alcance.texto || ALCANCE[s.alcance.chave] || '')}</p>
 			<fieldset class="op-cast__forms"><legend>Forma</legend>${opcoes}</fieldset>
 			${alquebrado ? '<p class="op-cond-note">Alquebrado: +1 de custo em cada forma.</p>' : ''}
 			${npc ? '<p class="op-cast__hint">Ameaças conjuram sem gastar PE e sem Custo do Paranormal.</p>' : medo
@@ -81,6 +89,11 @@ export async function conjurarRitual(actor, item) {
 		if (!(await gastarAcao(actor, execucao, { item }))) return null;
 		await cartao({ actor, item, forma, POOL, medoRes: null, npc: true });
 		return { forma, medoRes: null };
+	}
+	// O diálogo já desliga as formas bloqueadas; aqui é a conferência final (e o registro de quando o mestre ignora).
+	if (forma.motivos?.length && bloquear) {
+		if (!mestre) { ui.notifications.warn(`${actor.name} não pode conjurar ${item.name} (${forma.nome}): ${forma.motivos.join('; ')}.`); return null; }
+		ui.notifications.info(`${item.name} (${forma.nome}) conjurado por decisão do mestre: ${forma.motivos.join('; ')}.`);
 	}
 	const agora = actor.recursoDisponivel(pool);
 	if (forma.custo > agora) {
@@ -125,7 +138,7 @@ async function cartao({ actor, item, forma, POOL, medoRes, npc = false }) {
 	const stats = [
 		['Execução', EXECUCAO[s.execucao]], ['Alcance', s.alcance.texto || ALCANCE[s.alcance.chave]], ['Alvo', s.alvo], ['Área', s.area],
 		['Duração', s.duracao.texto || DURACAO[s.duracao.chave]]
-	].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+	].filter(([, v]) => v).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
 
 	const etapas = [];
 	if (!npc) etapas.push(`<li class="op-step" data-op-step="custo">
@@ -134,7 +147,7 @@ async function cartao({ actor, item, forma, POOL, medoRes, npc = false }) {
 			: '<button type="button" class="op-step__btn" data-op-custo><i class="fa-solid fa-dice-d20"></i> Rolar Ocultismo</button>'}</div></li>`);
 	if (s.resistencia.texto) {
 		etapas.push(`<li class="op-step">
-			<p class="op-step__label">Resistência dos alvos <small>${s.resistencia.texto} · DT ${dt}</small></p>
+			<p class="op-step__label">Resistência dos alvos <small>${esc(s.resistencia.texto)} · DT ${dt}</small></p>
 			<div class="op-step__body">${alvos.length ? htmlAlvos(alvos, { pericia: s.resistencia.pericia, dt })
 				: '<p class="op-step__hint">Nenhum alvo marcado. Marque com T antes de conjurar para rolar daqui.</p>'}</div></li>`);
 	} else if (alvos.length) {
@@ -153,8 +166,8 @@ async function cartao({ actor, item, forma, POOL, medoRes, npc = false }) {
 	return ChatMessage.create({
 		speaker: ChatMessage.getSpeaker({ actor }),
 		content: `<div class="op-dossie op-chatcard op-el--${s.elemento}">
-			<header class="op-chatcard__head"><img src="${item.img}" alt="">
-				<div><p class="op-chatcard__eyebrow">${ELEMENTOS[s.elemento]?.nome ?? ''} · ${s.circulo}º círculo${forma.id !== 'normal' ? ` · ${forma.nome}` : ''}</p><h3>${item.name}</h3></div>
+			<header class="op-chatcard__head"><img src="${esc(item.img)}" alt="">
+				<div><p class="op-chatcard__eyebrow">${ELEMENTOS[s.elemento]?.nome ?? ''} · ${s.circulo}º círculo${forma.id !== 'normal' ? ` · ${forma.nome}` : ''}</p><h3>${esc(item.name)}</h3></div>
 				${npc ? '' : `<span class="op-chatcard__cost">−${forma.custo} ${POOL}</span>`}</header>
 			<dl class="op-chatcard__stats">${stats}</dl>
 			<div class="op-chatcard__text">${texto}</div>
@@ -207,21 +220,25 @@ export function registrarCustoParanormal() {
 			if (!actor?.isOwner) return ui.notifications.warn('Só quem conjurou (ou o mestre) rola o Custo do Paranormal.');
 			if (resultadoDoCusto(message)) return;
 			btn.disabled = true;
-			const oc = actor.system.periciasCalc?.ocultismo ?? actor.system.ocultismo ?? { dados: 1, total: 0 };
+			// dadosTeste já desconta as condições (abalado, exausto…) do teste de Ocultismo.
+			const oc = actor.dadosTeste('ocultismo') ?? { dados: 1, bonus: 0 };
 			const dt = r.dtCusto ?? 20 + r.custo;
 			const semSan = !!actor.system.semSanidade;
 			// Rola, mostra os dados 3D e grava o resultado no próprio cartão.
-			const roll = await new Roll(formulaTeste(oc.dados, oc.total ?? oc.bonus ?? 0), actor.getRollData()).evaluate();
+			const roll = await new Roll(formulaTeste(oc.dados, oc.bonus), actor.getRollData()).evaluate();
 			const ok = roll.total >= dt;
 			const resultado = { total: roll.total, dt, ok, perda: ok ? 0 : r.custo, permanente: !ok && !semSan && dt - roll.total >= 5 ? 1 : 0, pool: semSan ? 'PD' : 'SAN' };
 			await mostrarDados(roll);
 			const gravou = await gravarNoCartao(message, 'custo', resultado, roll);
 			if (!gravou) {
-				const r2 = await rolarTeste({ actor, dados: oc.dados, bonus: oc.total ?? oc.bonus ?? 0, titulo: 'Custo do Paranormal (Ocultismo)', event: { shiftKey: true }, dt,
-					extraFlags: { custoDe: message.id, custoInfo: { dt, custo: r.custo, semSan } } });
-				if (!r2) { btn.disabled = false; return; }
-				if (r2.total >= dt) return;
-			} else if (ok) return;
+				// Sem mestre conectado: a mesma rolagem vai para o chat e o cartão lê o resultado dela.
+				await roll.toMessage({
+					speaker: message.speaker,
+					flavor: `<span class="op-flavor">Custo do Paranormal (Ocultismo) · DT ${dt} · <strong class="${ok ? 'op-ok' : 'op-fail'}">${ok ? 'sucesso' : 'falha'}</strong></span>`,
+					flags: { [SYSTEM_ID]: { custoDe: message.id, custoInfo: { dt, custo: r.custo, semSan } } }
+				});
+			}
+			if (ok) return;
 			const k = semSan ? 'pd' : 'san';
 			const upd = { [`system.recursos.${k}.valor`]: Math.max(actor.system.recursos[k].valor - r.custo, 0) };
 			if (!semSan && dt - roll.total >= 5) upd['system.sanPermanente'] = actor.system.sanPermanente + 1;

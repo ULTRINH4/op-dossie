@@ -53,6 +53,7 @@
 		<label>Categoria<select name="system.categoria">{{selectOptions o.categoria selected=system.categoria valueAttr="value" labelAttr="label"}}</select></label>
 		<label>Espaços<input type="number" step="0.5" name="system.espacos" value="{{system.espacos}}"></label>
 		<label>Proficiência<select name="system.proficiencia">{{selectOptions o.proficiencia selected=system.proficiencia valueAttr="value" labelAttr="label"}}</select></label>
+		<label>Sabe usar<select name="system.sabeUsar" data-tooltip="Sem proficiência: −2 dados no ataque. Deixe em automático, a menos que um poder dê a proficiência só para esta arma.">{{selectOptions o.sabeUsar selected=system.sabeUsar valueAttr="value" labelAttr="label"}}</select></label>
 		<label>Tipo<select name="system.tipo">{{selectOptions o.tipoArma selected=system.tipo valueAttr="value" labelAttr="label"}}</select></label>
 		<label>Empunhadura<select name="system.empunhadura">{{selectOptions o.empunhadura selected=system.empunhadura valueAttr="value" labelAttr="label"}}</select></label>
 		<label>Alcance<input type="text" name="system.alcance" value="{{system.alcance}}" placeholder="ex.: curto"></label>
@@ -72,7 +73,9 @@
 		<label>Categoria<select name="system.categoria">{{selectOptions o.categoria selected=system.categoria valueAttr="value" labelAttr="label"}}</select></label>
 		<label>Espaços<input type="number" step="0.5" name="system.espacos" value="{{system.espacos}}"></label>
 		<label>Defesa<input type="number" name="system.defesa" value="{{system.defesa}}"></label>
-		<label>Penalidade<input type="number" name="system.penalidade" value="{{system.penalidade}}"></label>
+		<label>Penalidade<input type="number" name="system.penalidade" value="{{system.penalidade}}" data-tooltip="Em perícias com penalidade de carga (ex.: −5 da Proteção Pesada)."></label>
+		<label>Tipo<select name="system.pesada"><option value="false" {{#unless system.pesada}}selected{{/unless}}>Leve</option><option value="true" {{#if system.pesada}}selected{{/if}}>Pesada (ou escudo)</option></select></label>
+		<label>Sabe usar<select name="system.sabeUsar" data-tooltip="Sem proficiência: −2 dados em testes de Força e Agilidade.">{{selectOptions o.sabeUsar selected=system.sabeUsar valueAttr="value" labelAttr="label"}}</select></label>
 		{{/if}}
 
 		{{#if is.equipamento}}

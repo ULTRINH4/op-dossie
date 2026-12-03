@@ -26,6 +26,7 @@ export class ArmaData extends foundry.abstract.TypeDataModel {
 		return {
 			...comum(), ...fisico(),
 			proficiencia: str('simples'),         // simples | taticas | pesadas
+			sabeUsar: str(''),                    // '' = pela classe e pelos poderes | sim | nao
 			tipo: str('corpo a corpo'),           // corpo a corpo | arremesso | disparo | fogo
 			empunhadura: str('uma mão'),          // leve | uma mão | duas mãos
 			dano: new fields.SchemaField({ formula: str('1d6'), tipo: str('impacto') }),
@@ -48,7 +49,7 @@ export class ArmaData extends foundry.abstract.TypeDataModel {
 
 export class ProtecaoData extends foundry.abstract.TypeDataModel {
 	static defineSchema() {
-		return { ...comum(), ...fisico(), defesa: int(0), penalidade: int(0), pesada: new fields.BooleanField({ initial: false }) };
+		return { ...comum(), ...fisico(), defesa: int(0), penalidade: int(0), pesada: new fields.BooleanField({ initial: false }), sabeUsar: str('') };
 	}
 }
 

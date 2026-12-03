@@ -70,9 +70,10 @@ async function resistir(card, uuid, botao) {
 		const r = await new Roll(info.dano).evaluate();
 		await mostrarDados(r);
 		dano = r.total;
-		await ator.aplicarDano(dano, 'mental');
 	}
+	// Grava antes de aplicar: se o cartão já mostra o resultado, um segundo clique não repete o dano.
 	await gravarNoCartao(card, `presenca.${chaveFlag(uuid)}`, { uuid, total: roll.total, ok, dano });
+	if (dano) await ator.aplicarDano(dano, 'mental');
 }
 
 function renderCartao(message, html) {

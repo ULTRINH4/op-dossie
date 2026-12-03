@@ -6,6 +6,8 @@ import { SYSTEM_ID, ATRIBUTOS, PERICIAS, PATENTES, PATENTE_CLASSE, indicePatente
 import { rulesFor } from '../rules/table-rules.mjs';
 import { modsCondicoes, deslocamentoComCondicoes } from '../automation/condicoes.mjs';
 import { FAIXAS, DESVANTAGENS } from '../rules/opcionais-dados.mjs';
+import { circuloMaximo } from '../rules/limites.mjs';
+import { proficiencias, sabeUsarArma, sabeUsarProtecao, penalidadeDeCarga } from '../rules/proficiencia.mjs';
 
 const { fields } = foundry.data;
 const int = (initial = 0, opts = {}) => new fields.NumberField({ required: true, nullable: false, integer: true, initial, ...opts });
@@ -35,6 +37,7 @@ export class AgenteData extends foundry.abstract.TypeDataModel {
 			deslocamento: new fields.SchemaField({ base: int(9, { min: 0 }) }),
 			resistencias: new fields.SchemaField(Object.fromEntries(Object.keys(TIPOS_DANO).map(k => [k, int(0, { min: 0 })]))),
 			sanPermanente: int(0, { min: 0 }),
+			afinidade: new fields.StringField({ required: true, blank: true, initial: '' }), // elemento com que tem afinidade (NEX 50%)
 			recursosExtras: new fields.ArrayField(new fields.SchemaField({
 				nome: new fields.StringField({ blank: true, initial: '' }),
 				valor: int(0), max: int(0)
@@ -140,22 +143,31 @@ export class AgenteData extends foundry.abstract.TypeDataModel {
 		// Perícias: total = grau + bônus; dados pelo atributo.
 		this.periciasCalc = {};
 		const carga = this.carga = this.#prepareCarga(attr.for);
+		// Proficiências pela classe e pelos poderes; proteções em uso pesam nas perícias com carga (OPRPG p. 62).
+		const protecoes = this.parent.items.filter(i => i.type === 'protecao' && i.system.equipado);
+		this.proficiencias = proficiencias({ classe: classe?.chave, poderes: this.parent.items.filter(i => i.type === 'poder').map(i => i.name) });
+		this.protecaoSemProficiencia = protecoes.filter(i => !sabeUsarProtecao(this.proficiencias, { ...i.system, nome: i.name })).map(i => i.name);
+		const penalProtecao = penalidadeDeCarga(protecoes.map(i => i.system));
 		for (const [k, def] of Object.entries(PERICIAS)) {
 			const p = this.pericias[k];
-			const penal = def.carga && carga.sobrecarregado ? -5 : 0;
+			const penal = def.carga ? (carga.sobrecarregado ? -5 : 0) + penalProtecao : 0;
 			// Desvantagens de idade com número fixo (Catarata, Rabugento...).
 			const idadePen = desv.reduce((s, d) => s + (d.pericias?.[k] ?? 0) + (d.presenca && def.atributo === 'pre' && k !== 'intimidacao' ? d.presenca : 0), 0);
 			this.periciasCalc[k] = { atributo: def.atributo, dados: attr[def.atributo], total: p.grau + p.bonus + penal + idadePen };
 		}
 
 		// Defesa = 10 + AGI + proteções em uso + bônus.
-		const protecoes = this.parent.items.filter(i => i.type === 'protecao' && i.system.equipado);
 		const cond = this.condicoes = modsCondicoes(this.parent);
 		this.defesaTotal = 10 + attr.agi + protecoes.reduce((s, i) => s + (i.system.defesa || 0), 0) + this.defesa.bonus - cond.defesa + (FAIXAS[idade?.faixa]?.defesa ?? 0);
 		this.esquiva = this.defesaTotal + this.periciasCalc.reflexos.total;
 		const baseDesloc = (FAIXAS[idade?.faixa]?.deslocamento ?? this.deslocamento.base) + desv.reduce((s, d) => s + (d.deslocamento ?? 0), 0);
 		this.deslocamentoTotal = deslocamentoComCondicoes(Math.max(baseDesloc - (carga.sobrecarregado ? 3 : 0), 0), cond.desloc);
 		this.dtRitual = 10 + this.limitePEBase + attr.pre;
+		// Conjuração: maior círculo que pode lançar e limite de gasto num ritual.
+		// Presença Poderosa (Ocultista, Conduíte NEX 40%) soma a Presença ao limite, só para rituais.
+		this.circuloMax = circuloMaximo({ classe: classe?.chave, passos: n });
+		const presencaPoderosa = this.parent.items.some(i => i.type === 'poder' && /^presen[cç]a poderosa$/i.test(i.name.trim()));
+		this.limiteRitual = this.limitePE + (presencaPoderosa ? attr.pre : 0);
 
 		// Patente pelos pontos de prestígio.
 		this.patenteAtual = PATENTES[ip];
@@ -168,6 +180,12 @@ export class AgenteData extends foundry.abstract.TypeDataModel {
 			return s + (Number(i.system.espacos) || 0) * (Number(i.system.quantidade) || 1);
 		}, 0);
 		return { max, usado: Math.round(usado * 10) / 10, sobrecarregado: usado > max, limiteAbsoluto: max * 2 };
+	}
+
+	/** Sabe usar esta arma? (ataques do bloco do livro, com teste próprio, não dependem de proficiência) */
+	sabeUsar(item) {
+		if (item?.type !== 'arma' || item.system.testeDados > 0) return true;
+		return sabeUsarArma(this.proficiencias ?? new Set(), item.system);
 	}
 
 	/** Dados para fórmulas: @atributos.agi, @pericias.luta, @limitePE... */

@@ -6,7 +6,7 @@ import { SYSTEM_ID } from './config.mjs';
 import { AgenteData } from './data/agente.mjs';
 import { AmeacaData } from './data/ameaca.mjs';
 import { ITEM_MODELS } from './data/itens.mjs';
-import { OpActor, OpItem, OpCombatant } from './documents.mjs';
+import { OpActor, OpItem, OpCombatant, OpTokenDocument } from './documents.mjs';
 import { AgenteSheet } from './sheets/agente-sheet.mjs';
 import { AmeacaSheet } from './sheets/ameaca-sheet.mjs';
 import { registerItemSheets } from './sheets/item-sheet.mjs';
@@ -20,7 +20,7 @@ import { registrarCustoParanormal } from './automation/conjurar.mjs';
 import { oferecerConversao, converterTudo } from './migration/sistema-antigo.mjs';
 import { registrarCondicoes, registrarCondicoesAutomaticas } from './automation/condicoes.mjs';
 import { registrarRegrasDeTurno } from './automation/opcionais.mjs';
-import { registrarPoderes, interludio } from './automation/poderes.mjs';
+import { registrarPoderes } from './automation/poderes.mjs';
 import { registrarConfigEfeitos, registrarEfeitos } from './fx/efeitos.mjs';
 import { registrarConfigSons } from './fx/sons.mjs';
 import { registrarConfigAlucinacoes, alucinar } from './fx/alucinacoes.mjs';
@@ -28,6 +28,7 @@ import { repararImagens } from './sheets/imagem.mjs';
 import { abrirCriacao } from './sheets/criacao.mjs';
 import { registrarConfigFaixa, registrarFaixa } from './fx/faixa-turnos.mjs';
 import { registrarConfigHud, registrarHud } from './fx/hud-combate.mjs';
+import { observarAreaLivre } from './fx/area-livre.mjs';
 import { registrarSocketCartoes } from './dice/no-cartao.mjs';
 import { registrarDadoUso } from './automation/dado-uso.mjs';
 import { registrarConfigMovimento, registrarMovimento } from './fx/movimento-turno.mjs';
@@ -36,6 +37,8 @@ import { registrarBoasVindas } from './fx/boas-vindas.mjs';
 import { registrarConfigPresenca, registrarPresenca, pedirPresenca } from './automation/presenca.mjs';
 import { abrirColarFicha } from './sheets/colar-ficha.mjs';
 import { tokenAmeaca } from './compendium/convert.mjs';
+import { registrarDescanso, abrirInterludio } from './automation/descanso.mjs';
+import { registrarConfigMigracao, migrarDados } from './migration/dados.mjs';
 import { registrarConfigLuz, registrarLuz, alternarLuz, ofuscar } from './automation/luz.mjs';
 
 const dataReady = loadData().catch(err => console.error(`${SYSTEM_ID} | data/*.json`, err));
@@ -45,6 +48,7 @@ Hooks.once('init', () => {
 	CONFIG.Actor.documentClass = OpActor;
 	CONFIG.Item.documentClass = OpItem;
 	CONFIG.Combatant.documentClass = OpCombatant;
+	CONFIG.Token.documentClass = OpTokenDocument;
 	CONFIG.Actor.dataModels = { agente: AgenteData, ameaca: AmeacaData };
 	Object.assign(CONFIG.Item.dataModels, ITEM_MODELS);
 	CONFIG.Actor.trackableAttributes = {
@@ -60,6 +64,7 @@ Hooks.once('init', () => {
 
 	registerSettings(() => refreshActors());
 	registerImporterSettings();
+	registrarConfigMigracao();
 	game.settings.registerMenu(SYSTEM_ID, 'regrasMenu', {
 		name: 'Regras da Mesa', label: 'Abrir Regras da Mesa',
 		hint: 'Livros, progressão, recursos, personagens de NEX 0%, regras opcionais e o que pode ser escolhido na criação de personagem.',
@@ -88,6 +93,7 @@ Hooks.once('init', () => {
 	registrarCondicoesAutomaticas();
 	registrarRegrasDeTurno();
 	registrarPoderes();
+	registrarDescanso();
 	registrarDadoUso();
 	registrarConfigEfeitos();
 	registrarConfigSons();
@@ -110,7 +116,8 @@ Hooks.once('init', () => {
 		regras: () => new TableRulesApp().render(true),
 		reimportarCompendios: () => syncCompendiums({ force: true }),
 		converterSistemaAntigo: () => converterTudo(),
-		interludio: () => interludio(),
+		/** Interlúdio: condição de descanso, usos de poderes de volta e cartão de dormir e relaxar. */
+		interludio: () => abrirInterludio(),
 		/** Assistente de criação: sem argumento cria um agente novo; com um agente, preenche esse. */
 		novoAgente: (actor) => abrirCriacao(actor ?? null),
 		/** Teste: dispara uma alucinação na própria tela (sussurro, batimento, vulto, chat ou distorcao). */
@@ -131,8 +138,11 @@ Hooks.once('init', () => {
 });
 
 Hooks.once('ready', async () => {
+	observarAreaLivre();
 	registrarSocketCartoes();
 	await dataReady;
+	// Antes dos compêndios: é por eles que se sabe se o mundo é novo.
+	await migrarDados();
 	refreshActors();
 	await syncCompendiums();
 	await oferecerConversao();

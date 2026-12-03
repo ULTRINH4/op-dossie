@@ -188,7 +188,8 @@
     },
     "automacao": {
       "municao": true,
-      "ocultarDanoAmeacas": false
+      "ocultarDanoAmeacas": true,
+      "bloquearLimites": true
     }
   },
   "automacao": [
@@ -199,8 +200,13 @@
     },
     {
       "id": "ocultarDanoAmeacas",
-      "nome": "Esconder dos jogadores o dano nas ameaças",
-      "dica": "Os números que flutuam sobre as ameaças aparecem como \"−?\" para os jogadores. O mestre sempre vê o valor."
+      "nome": "Esconder dos jogadores o PV e o dano das ameaças",
+      "dica": "Na faixa de turnos, os jogadores veem só o estado da ameaça (Ileso, Ferido, Muito ferido, Caído) em vez da barra de PV, e os números que flutuam sobre ela aparecem como \"−?\". O mestre sempre vê o valor."
+    },
+    {
+      "id": "bloquearLimites",
+      "nome": "Bloquear gasto acima do limite",
+      "dica": "O jogador não consegue usar um poder ou conjurar uma forma de ritual que custe mais que o limite de PE (ou PD) por turno, nem uma forma Discente ou Verdadeira sem o círculo ou a afinidade exigidos. O mestre vê o aviso e pode conjurar mesmo assim. Desligado, fica só o aviso."
     }
   ]
 }

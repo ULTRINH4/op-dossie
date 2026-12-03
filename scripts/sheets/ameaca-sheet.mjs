@@ -83,6 +83,7 @@ export class AmeacaSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			pericias: (s.pericias ?? []).map((p, i) => ({ ...p, i, fmt: fmt(p) })),
 			pvPct: s.pv.max ? Math.clamp(Math.round((s.pv.valor / s.pv.max) * 100), 0, 100) : 0,
 			machucado: s.pv.valor <= s.machucado,
+			temRituais: this.document.items.some(i => i.type === 'ritual'),
 			testes: TESTES.map(([key, label]) => ({ key, label, dados: s[key].dados, bonus: s[key].bonus, fmt: fmt(s[key]) })),
 			attrs: Object.entries(ATRIBUTOS).map(([key, at]) => ({ key, abv: at.abv, nome: at.nome, value: s.atributos[key].valor })),
 			resistencias: Object.entries(TIPOS_DANO).map(([key, label]) => ({ key, label, value: s.resistencias[key] })).filter(r => r.value || this.#editando),
@@ -148,6 +149,6 @@ export class AmeacaSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static #edicao() { this.#editando = !this.#editando; this.render(); }
 	static async #pv(event, target) {
 		const step = Number(target.dataset.step) * (event.shiftKey ? 5 : 1);
-		await this.document.update({ 'system.pv.valor': this.document.system.pv.valor + step });
+		await this.document.update({ 'system.pv.valor': Math.max(this.document.system.pv.valor + step, 0) });
 	}
 }

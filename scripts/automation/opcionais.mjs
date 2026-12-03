@@ -57,7 +57,7 @@ async function testeDoAtor(actor, { pericia, atributo, dt, titulo, event, extraF
 /* --- efeitos que ficam na ficha (aba Efeitos) ------------------------------ */
 
 async function criarEfeito(actor, { name, img, description, changes = [], flags = {} }) {
-	const [e] = await actor.createEmbeddedDocuments('ActiveEffect', [{ name, img, description, changes, flags: { [SYSTEM_ID]: flags } }]);
+	const [e] = await actor.createEmbeddedDocuments('ActiveEffect', [{ name, img, description, system: { changes }, flags: { [SYSTEM_ID]: flags } }]);
 	return e;
 }
 
@@ -168,8 +168,8 @@ export async function aplicarInspiracao(alvo, id, de, { origem = null } = {}) {
 	if (!ef || !alvo) return;
 	const fim = { fimDaCena: true, inspiracao: id };
 	let detalhe = ef.texto;
-	if (id === 'odio') await criarEfeito(alvo, { name: `Inspiração: ${ef.nome}`, img: 'icons/svg/fire.svg', description: `<p>${ef.texto}</p>`, flags: fim, changes: [{ key: 'system.atributos.for.valor', mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: '2' }] });
-	else if (id === 'luto') await criarEfeito(alvo, { name: `Inspiração: ${ef.nome}`, img: 'icons/svg/aura.svg', description: `<p>${ef.texto}</p>`, flags: fim, changes: [{ key: 'system.resistencias.mental', mode: CONST.ACTIVE_EFFECT_MODES.ADD, value: '10' }] });
+	if (id === 'odio') await criarEfeito(alvo, { name: `Inspiração: ${ef.nome}`, img: 'icons/svg/fire.svg', description: `<p>${ef.texto}</p>`, flags: fim, changes: [{ key: 'system.atributos.for.valor', type: 'add', value: '2' }] });
+	else if (id === 'luto') await criarEfeito(alvo, { name: `Inspiração: ${ef.nome}`, img: 'icons/svg/aura.svg', description: `<p>${ef.texto}</p>`, flags: fim, changes: [{ key: 'system.resistencias.mental', type: 'add', value: '10' }] });
 	else if (id === 'vinganca') await criarEfeito(alvo, { name: `Inspiração: ${ef.nome}`, img: 'icons/svg/sword.svg', description: `<p>+5 em ataques contra quem matou ${esc(de)}, até o fim da cena.</p>`, flags: fim });
 	else if (id === 'resoluto') {
 		const pv = await new Roll('4d8+4').evaluate();
@@ -225,7 +225,7 @@ function renderPendente(message, html) {
 	if (resp) {
 		const res = resp.getFlag(SYSTEM_ID, 'resultado');
 		if (p.tipo === 'inspiracao') return renderInspiracao(message, area, actor, resp);
-		area.innerHTML = `<div class="op-card__test ${resp.getFlag(SYSTEM_ID, 'ok') ? 'is-ok' : 'is-fail'}"><span>${res ?? 'Rolado.'}</span></div>`;
+		area.innerHTML = `<div class="op-card__test ${resp.getFlag(SYSTEM_ID, 'ok') ? 'is-ok' : 'is-fail'}"><span>${esc(res ?? 'Rolado.')}</span></div>`;
 		return;
 	}
 	const btn = area.querySelector('[data-op-pendente]');

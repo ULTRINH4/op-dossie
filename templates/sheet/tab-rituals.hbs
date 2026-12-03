@@ -1,7 +1,10 @@
 <section class="tab op-tab-body {{tab.cssClass}}" data-group="primary" data-tab="rituals">
 	<div class="op-ritual-head">
 		<div class="op-dt"><span>DT dos rituais</span><strong>{{system.dtRitual}}</strong></div>
-		<p class="op-hint">Arraste rituais do compêndio <em>Rituais</em>. Use <strong>Conjurar</strong> para escolher a forma (normal, discente ou verdadeira): o custo sai do seu {{costLabel}} e o teste de Ocultismo é feito sozinho.</p>
+		<div class="op-dt" data-tooltip="Maior círculo que você pode lançar, pela classe e pelo NEX"><span>Círculo</span><strong>{{system.circuloMax}}º</strong></div>
+		<label class="op-dt op-dt--campo" data-tooltip="Elemento com que o personagem tem afinidade (a partir de NEX 50%). Algumas formas Verdadeiras exigem."><span>Afinidade</span>
+			<select name="system.afinidade" {{disabled (not editable)}}>{{selectOptions afinidades selected=system.afinidade valueAttr="value" labelAttr="label"}}</select></label>
+		<p class="op-hint">Arraste rituais do compêndio <em>Rituais</em>. Use <strong>Conjurar</strong> para escolher a forma (normal, discente ou verdadeira): o custo sai do seu {{costLabel}} e o Custo do Paranormal é rolado no cartão.</p>
 	</div>
 	{{#each ritualCircles}}
 	<div class="op-section">

@@ -28,7 +28,7 @@
 		<ol class="op-list op-list--protection">
 			{{#each protections}}
 			{{#> opItemRow this edit=../edit showEquip=true}}
-			<span class="op-cell op-cell--strong">Defesa +{{defense}}</span>
+			<span class="op-cell op-cell--strong">Defesa +{{defense}}{{#if penalty}}<small>{{penalty}} em perícias com carga</small>{{/if}}</span>
 			{{/opItemRow}}
 			{{/each}}
 		</ol>

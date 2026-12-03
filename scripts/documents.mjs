@@ -5,6 +5,8 @@ import { SYSTEM_ID, ATRIBUTOS, PERICIAS, TIPOS_DANO } from './config.mjs';
 import { rolarTeste, rolarAtaque, formulaTeste } from './dice/testes.mjs';
 import { penalidadeDados, modsCondicoes } from './automation/condicoes.mjs';
 
+const esc = (t) => foundry.utils.escapeHTML(String(t ?? ''));
+
 export class OpActor extends Actor {
 	/** Teste de atributo. */
 	rolarAtributo(chave, { event } = {}) {
@@ -71,7 +73,7 @@ export class OpActor extends Actor {
 				if (s.vulnerabilidades?.includes(tipo)) dano *= 2;
 				dano = Math.max(dano - (s.resistencias?.[tipo] ?? 0) - modsCondicoes(this).rd, 0);
 			}
-			await this.update({ 'system.pv.valor': s.pv.valor - dano }, op);
+			await this.update({ 'system.pv.valor': Math.max(s.pv.valor - dano, 0) }, op);
 			return this.#avisarDano(dano, tipo);
 		}
 		dano = Math.max(dano - (s.resistencias?.[tipo] ?? 0) - (tipo === 'mental' ? 0 : modsCondicoes(this).rd), 0);
@@ -82,7 +84,8 @@ export class OpActor extends Actor {
 		}
 		const temp = s.recursos.pv.temp;
 		const doTemp = Math.min(temp, dano);
-		const pvDepois = s.recursos.pv.valor - (dano - doTemp);
+		// PV não fica negativo: em 0 o personagem está morrendo.
+		const pvDepois = Math.max(s.recursos.pv.valor - (dano - doTemp), 0);
 		await this.update({
 			'system.recursos.pv.temp': temp - doTemp,
 			'system.recursos.pv.valor': pvDepois
@@ -114,6 +117,33 @@ export class OpActor extends Actor {
 
 	getRollData() {
 		return this.system.getRollData?.() ?? super.getRollData();
+	}
+
+	/**
+	 * Barras do token: os recursos do sistema guardam o valor atual em `valor` (o Foundry espera `value`).
+	 * Editar a barra pelo HUD do token grava em `valor`, entre 0 e o máximo.
+	 */
+	async modifyTokenAttribute(attribute, value, isDelta = false, isBar = true) {
+		const attr = foundry.utils.getProperty(this.system, attribute);
+		if (!isBar || !attr || typeof attr !== 'object' || !('valor' in attr)) return super.modifyTokenAttribute(attribute, value, isDelta, isBar);
+		const novo = Math.clamp(isDelta ? attr.valor + value : value, 0, attr.max ?? 0);
+		if (novo === attr.valor) return this;
+		const updates = { [`system.${attribute}.valor`]: novo };
+		const allowed = Hooks.call('modifyTokenAttribute', { attribute, value, isDelta, isBar }, updates, this);
+		return allowed !== false ? this.update(updates) : this;
+	}
+}
+
+export class OpTokenDocument extends TokenDocument {
+	/** Barra a partir de um recurso `{ valor, max }` do sistema. */
+	getBarAttribute(barName, { alternative } = {}) {
+		const padrao = super.getBarAttribute(barName, { alternative });
+		if (padrao) return padrao;
+		const attribute = alternative || this[barName]?.attribute;
+		if (!attribute || !this.actor) return null;
+		const data = foundry.utils.getProperty(this.actor.system, attribute);
+		if (!data || typeof data !== 'object' || !('valor' in data) || !('max' in data)) return null;
+		return { type: 'bar', attribute, value: Number(data.valor) || 0, max: Number(data.max) || 0, editable: true };
 	}
 }
 
@@ -151,7 +181,7 @@ export class OpItem extends Item {
 		return ChatMessage.create({
 			speaker: ChatMessage.getSpeaker({ actor: this.actor }),
 			content: `<div class="op-dossie op-chatcard">
-				<header class="op-chatcard__head"><img src="${this.img}" alt=""><div><h3>${this.name}</h3></div></header>
+				<header class="op-chatcard__head"><img src="${esc(this.img)}" alt=""><div><h3>${esc(this.name)}</h3></div></header>
 				<div class="op-chatcard__text">${texto}</div></div>`
 		});
 	}

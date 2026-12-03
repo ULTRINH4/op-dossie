@@ -9,6 +9,9 @@
 import { SYSTEM_ID } from '../config.mjs';
 
 const CANAL = `system.${SYSTEM_ID}`;
+/** Caminhos de resultados que um jogador pode pedir ao mestre para gravar (veja registrarSocketCartoes). */
+const DO_ALVO = ['resist', 'defesa', 'presenca', 'interludio_dormir', 'interludio_relaxar'];
+const DO_FALANTE = ['ataque', 'danos', 'custo', 'dadoUso'];
 
 /** Chave segura para usar num caminho de flag (sem pontos). */
 export const chaveFlag = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_');
@@ -43,15 +46,25 @@ export function registrarSocketCartoes() {
 		if (msg?.acao !== 'atualizarCartao' || !game.user.isActiveGM) return;
 		const card = game.messages.get(msg.id);
 		if (!card) return;
-		// Pelo socket só passa a resistência ou a reação de defesa de um alvo, e só de quem controla esse alvo.
+		// Pelo socket só passam dois tipos de pedido, cada um conferido contra quem pediu:
+		// 1. resistência, reação de defesa ou Presença de um alvo: só de quem controla esse alvo;
+		// 2. ataque, dano, Custo do Paranormal e dado de uso do cartão: só de quem controla quem fala nele.
 		const user = game.users.get(msg.de);
 		const chaves = Object.keys(msg.data ?? {});
-		const resist = chaves.filter(k => ['resist', 'defesa', 'presenca'].some(p => k.startsWith(`flags.${SYSTEM_ID}.resultados.${p}.`)));
-		if (!user || !resist.length || chaves.some(k => !resist.includes(k))) return;
-		for (const k of resist) {
-			const alvo = msg.data[k]?.uuid && fromUuidSync(msg.data[k].uuid);
-			const ator = alvo?.actor ?? alvo;
-			if (!ator?.testUserPermission?.(user, 'OWNER')) return;
+		if (!user || !chaves.length) return;
+		const base = `flags.${SYSTEM_ID}.resultados.`;
+		const falante = ChatMessage.getSpeakerActor(card.speaker);
+		const controlaFalante = falante ? falante.testUserPermission(user, 'OWNER') : card.author?.id === user.id;
+		for (const k of chaves) {
+			if (!k.startsWith(base)) return;
+			const caminho = k.slice(base.length);
+			if (DO_ALVO.some(p => caminho.startsWith(`${p}.`))) {
+				const alvo = msg.data[k]?.uuid && fromUuidSync(msg.data[k].uuid);
+				const ator = alvo?.actor ?? alvo;
+				if (!ator?.testUserPermission?.(user, 'OWNER')) return;
+			} else if (DO_FALANTE.some(p => caminho === p || caminho.startsWith(`${p}.`))) {
+				if (!controlaFalante) return;
+			} else return;
 		}
 		await card.update(msg.data);
 	});

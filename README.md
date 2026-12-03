@@ -11,7 +11,7 @@ Aviso de conteúdo: temas de terror, violência e morte.
 </p>
 <br clear="left">
 
-Sistema de fã para jogar com as regras de Ordem Paranormal RPG no Foundry VTT (versão 13).
+Sistema de fã para jogar com as regras de Ordem Paranormal RPG no Foundry VTT (versão 14).
 
 ![Combate: faixa de turnos no topo, HUD do agente no rodapé com a gaveta de rituais aberta e o cartão de Eletrocussão no chat](docs/imagens/combate.png)
 
@@ -54,6 +54,14 @@ poderes, rituais, armas, proteções e equipamentos) com os números do Livro de
   uma criatura escondida é revelada, com o dano mental aplicado a quem falhar e imunidade por NEX.
 - **Reações de defesa** no cartão de ataque: Esquiva e Bloqueio antes do ataque, Contra-ataque depois de um erro,
   uma por rodada e só para quem é treinado.
+- **Interlúdio**: o mestre escolhe a condição de descanso e cada jogador clica em Dormir ou Relaxar no cartão,
+  com a recuperação de PV, PE e Sanidade do livro (pratos incluídos) e o bônus de grupo ao encerrar.
+- **Proficiência e penalidade de carga**: arma ou proteção que o agente não sabe usar tira dados do teste, e a
+  penalidade da proteção entra nas perícias. A ficha avisa na linha do item; "Sabe usar" no item corrige casos especiais.
+- **Limites na conjuração** (podem ser desligados): limite de PE, círculo máximo e afinidade bloqueiam a forma do
+  ritual para o jogador; o mestre pode ignorar.
+- **Recursos extras** na ficha (contadores com nome, valor e máximo) e **DT de ritual** editável na ameaça.
+- **PV das ameaças escondido dos jogadores** por padrão em mundos novos (opção nas Regras da Mesa).
 - **Turnos de verdade** (podem ser desligados): o jogador só move o token na própria vez e só usa o que as ações
   do turno permitem (padrão, movimento, a troca de padrão por movimento); fora da vez, só ações livres e reações.
 - **Regras opcionais** que funcionam: Lesões, Inspiração Resoluta, Loucura não letal, Ferimentos Debilitantes,
@@ -65,6 +73,15 @@ poderes, rituais, armas, proteções e equipamentos) com os números do Livro de
   de qualquer luz fica cego e deixa de ficar ao entrar numa luz.
 - **Efeitos visuais e sonoros** (animações do Sequencer e do JB2A; esperam os dados do Dice So Nice),
   e alucinações para quem está com a Sanidade baixa ou zerada.
+
+## Novidades da 0.7.0
+
+Exige Foundry 14. Além dos itens novos da lista acima: correções nos cartões de chat entre mestre e jogador, nas
+barras de token, em PV negativo e na condição Morrendo (curar acorda, mas não a encerra); migração própria dos dados
+do mundo; HUD e faixa de turnos que se encaixam na interface do Foundry; fichas que se ajustam ao tamanho da janela.
+
+**Atenção em campanhas em andamento:** a proficiência e a penalidade de carga passam a valer nos cálculos, então
+alguns números das fichas mudam. Se um item estiver marcado errado, ajuste "Sabe usar" na ficha do item.
 
 ## Imagens
 

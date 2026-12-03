@@ -40,7 +40,7 @@ const SAH_OPCIONAIS = () => DATA.regras.opcionais.filter(o => o.livro === 'sah')
 export function normalize(raw = {}) {
 	const r = foundry.utils.mergeObject(foundry.utils.deepClone(DATA.regras.padrao), raw ?? {}, { inplace: false });
 	r.desativados ??= { classes: [], trilhas: [], origens: [] };
-	r.automacao = { municao: true, ocultarDanoAmeacas: false, ...(r.automacao ?? {}) };
+	r.automacao = { municao: true, ocultarDanoAmeacas: true, bloquearLimites: true, ...(r.automacao ?? {}) };
 	for (const k of ['classes', 'trilhas', 'origens']) r.desativados[k] ??= [];
 	const ajustes = [];
 	const avisos = [];
@@ -79,7 +79,7 @@ export function warningsFor(r) {
 }
 
 /** Usado só se os personagens forem calculados antes de data/regras.json terminar de carregar. */
-const FALLBACK = { livros: { base: true, sah: true }, progressao: 'nex', recursos: 'padrao', iniciante: 'nenhum', aprendizadoRituais: 'padrao', opcionais: {}, automacao: { municao: true, ocultarDanoAmeacas: false }, desativados: { classes: [], trilhas: [], origens: [] } };
+const FALLBACK = { livros: { base: true, sah: true }, progressao: 'nex', recursos: 'padrao', iniciante: 'nenhum', aprendizadoRituais: 'padrao', opcionais: {}, automacao: { municao: true, ocultarDanoAmeacas: true, bloquearLimites: true }, desativados: { classes: [], trilhas: [], origens: [] } };
 
 /** Regras do mundo, já normalizadas. */
 export function worldRules() {

@@ -41,7 +41,7 @@ export async function alternarLuz(tokenDoc, item) {
 	if (!tokenDoc.isOwner) return ui.notifications.warn('Só quem controla o token acende a luz.');
 	const acesa = tokenDoc.getFlag(SYSTEM_ID, 'luz');
 	if (acesa?.item === item.id) {
-		await tokenDoc.update({ light: acesa.original ?? {}, [`flags.${SYSTEM_ID}.-=luz`]: null });
+		await tokenDoc.update({ light: acesa.original ?? {}, [`flags.${SYSTEM_ID}.luz`]: new foundry.data.operators.ForcedDeletion() });
 		return false;
 	}
 	const original = acesa?.original ?? tokenDoc.toObject().light;
@@ -240,7 +240,7 @@ export function registrarLuz() {
 	// Luz apagada quando o item sai da ficha.
 	Hooks.on('deleteItem', async (item) => {
 		if (!fonteDoItem(item) || !game.user.isActiveGM) return;
-		for (const t of tokensDe(item.parent)) if (t.getFlag(SYSTEM_ID, 'luz')?.item === item.id) await t.update({ light: t.getFlag(SYSTEM_ID, 'luz').original ?? {}, [`flags.${SYSTEM_ID}.-=luz`]: null });
+		for (const t of tokensDe(item.parent)) if (t.getFlag(SYSTEM_ID, 'luz')?.item === item.id) await t.update({ light: t.getFlag(SYSTEM_ID, 'luz').original ?? {}, [`flags.${SYSTEM_ID}.luz`]: new foundry.data.operators.ForcedDeletion() });
 	});
 	// Cego no escuro: recalcula quando algo que mexe em luz ou posição muda.
 	Hooks.on('updateToken', (doc, mud) => { if (['x', 'y', 'light', 'hidden', 'rotation', 'elevation'].some(k => k in mud)) recalcularEscuro(); });

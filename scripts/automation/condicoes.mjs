@@ -109,7 +109,7 @@ export function modsCondicoes(actor) {
  * @param {Actor} actor
  * @param {object} t { pericia, atributo, ataque, corpoACorpo }
  */
-export function penalidadeDados(actor, { pericia = null, atributo = null, ataque = false, corpoACorpo = false } = {}) {
+export function penalidadeDados(actor, { pericia = null, atributo = null, ataque = false, corpoACorpo = false, arma = null } = {}) {
 	let n = 0; let fontes = [];
 	const attr = atributo ?? PERICIAS[pericia]?.atributo ?? null;
 	for (const c of modsCondicoes(actor).lista) {
@@ -138,7 +138,13 @@ export function penalidadeDados(actor, { pericia = null, atributo = null, ataque
 	}
 	if (feridas) notas.push(`–${feridas}d (efeito)`);
 	if (bonus) notas.push(`+${bonus}d (efeito)`);
-	return { n: n + feridas - bonus, nota: notas.join(' · ') };
+	// Proficiência (OPRPG pp. 51 e 62): soma com as condições.
+	let prof = 0;
+	if (actor?.type === 'agente') {
+		if (arma && !actor.system.sabeUsar(arma)) { prof += 2; notas.push('–2d (arma sem proficiência)'); }
+		if (['for', 'agi'].includes(attr) && actor.system.protecaoSemProficiencia?.length) { prof += 2; notas.push('–2d (proteção sem proficiência)'); }
+	}
+	return { n: n + feridas - bonus + prof, nota: notas.join(' · ') };
 }
 
 /** Deslocamento com condições (em metros, incrementos de 1,5m). */
@@ -160,7 +166,8 @@ export function registrarCondicoesAutomaticas() {
 		const pv = actor.type === 'ameaca' ? s.pv : s.recursos?.pv;
 		if (!pv) return;
 		const pvMax = pv.max ?? 0;
-		const tocouPV = foundry.utils.hasProperty(changes, actor.type === 'ameaca' ? 'system.pv' : 'system.recursos.pv');
+		// Agente: o máximo de PV é calculado (NEX, Vigor, bônus), então qualquer mudança nos dados pode mexer nele.
+		const tocouPV = actor.type === 'ameaca' ? foundry.utils.hasProperty(changes, 'system.pv') : foundry.utils.hasProperty(changes, 'system');
 		const tocouSAN = foundry.utils.hasProperty(changes, 'system.recursos.san');
 		const quer = async (id, ativo) => {
 			if (actor.statuses.has(id) === ativo) return;
@@ -168,7 +175,15 @@ export function registrarCondicoesAutomaticas() {
 		};
 		if (tocouPV && pvMax > 0) {
 			if (actor.type === 'ameaca') await quer('dead', pv.valor <= 0);
-			else await quer('morrendo', pv.valor <= 0);
+			else if (pv.valor <= 0) {
+				// A 0 PV: inconsciente e morrendo (OPRPG p. 88).
+				await quer('morrendo', true);
+				await quer('inconsciente', true);
+			} else if (actor.statuses.has('morrendo') && actor.statuses.has('inconsciente')) {
+				// Curar ao menos 1 PV encerra só o inconsciente; morrendo continua até Medicina DT 20 ou efeito próprio.
+				await quer('inconsciente', false);
+				ui.notifications.info(`${actor.name} recuperou PV e acordou, mas continua morrendo: Medicina DT 20 (ou remova a condição na ficha).`);
+			}
 			await quer('machucado', pv.valor > 0 && pv.valor <= Math.floor(pvMax / 2));
 		}
 		if (tocouSAN && actor.type === 'agente' && !s.semSanidade && s.recursos.san.max > 0) {

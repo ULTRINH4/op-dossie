@@ -68,6 +68,23 @@
 		</div>
 	</div>
 
+	{{#if (or edit extras.length)}}
+	<ul class="op-custom" aria-label="Recursos extras">
+		{{#each extras}}
+		<li class="op-custom__item" data-extra="{{i}}">
+			{{#if ../edit}}<input type="text" data-extra-campo="nome" value="{{nome}}" placeholder="Nome" aria-label="Nome do recurso">
+			{{else}}<span class="op-custom__nome">{{nome}}</span>{{/if}}
+			<input type="number" data-extra-campo="valor" value="{{valor}}" aria-label="{{nome}}: atual" {{disabled (not ../editable)}}>
+			<span aria-hidden="true">/</span>
+			{{#if ../edit}}<input type="number" min="0" data-extra-campo="max" value="{{max}}" aria-label="{{nome}}: máximo">
+			<button type="button" class="op-custom__del" data-action="extraRemover" data-tooltip="Remover" aria-label="Remover {{nome}}"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+			{{else}}<span class="op-custom__max">{{max}}</span>{{/if}}
+		</li>
+		{{/each}}
+		{{#if edit}}<li><button type="button" class="op-add" data-action="extraCriar" data-tooltip="Contador livre: cargas de um item, pontos de uma habilidade, favores…"><i class="fa-solid fa-plus" aria-hidden="true"></i> Recurso</button></li>{{/if}}
+	</ul>
+	{{/if}}
+
 	<div class="op-attrs">
 		<ul class="op-attrs__list">
 			{{#each attrs}}

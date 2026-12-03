@@ -10,6 +10,8 @@ import { CONDICAO } from '../automation/condicoes.mjs';
 import { combatenteDe, acoesDoTurno, planejar, execucaoDo, quadradosLivres, _teste as _acoes } from '../automation/acoes.mjs';
 
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? ''));
+/** Número com sinal: +5, +0, −2. */
+const sinal = (n) => { const v = Number(n) || 0; return v < 0 ? `−${Math.abs(v)}` : `+${v}`; };
 let raiz = null;
 let gaveta = null;
 let agendado = null;
@@ -203,11 +205,11 @@ function conteudoGaveta(token) {
 			const per = Object.entries(PERICIAS).map(([k, p]) => {
 				const c = s.periciasCalc?.[k];
 				const treinada = s.pericias[k].grau > 0;
-				return `<button type="button" class="op-hud__per ${treinada ? 'is-treinada' : ''}" data-hud="pericia" data-k="${k}"><span>${p.nome}</span><small>${c?.dados ?? 0}d ${c?.total >= 0 ? '+' : ''}${c?.total ?? 0}</small></button>`;
+				return `<button type="button" class="op-hud__per ${treinada ? 'is-treinada' : ''}" data-hud="pericia" data-k="${k}"><span>${p.nome}</span><small>${c?.dados ?? 0}d ${sinal(c?.total)}</small></button>`;
 			}).join('');
 			return `<div class="op-hud__attrs">${attrs}</div><div class="op-hud__pers">${per}</div>`;
 		}
-		const testes = (a.system.pericias ?? []).map(t => `<button type="button" class="op-hud__per" data-hud="pericia" data-k="${esc(t.nome)}"><span>${esc(t.nome)}</span><small>${t.dados}d +${t.bonus}</small></button>`).join('');
+		const testes = (a.system.pericias ?? []).map(t => `<button type="button" class="op-hud__per" data-hud="pericia" data-k="${esc(t.nome)}"><span>${esc(t.nome)}</span><small>${t.dados}d ${sinal(t.bonus)}</small></button>`).join('');
 		return `<div class="op-hud__pers">${testes || '<p class="op-hud__vazio">Sem testes listados.</p>'}</div>`;
 	}
 	const cat = CATS.find(c => c.id === gaveta);

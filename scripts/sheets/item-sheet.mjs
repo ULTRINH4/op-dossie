@@ -50,6 +50,7 @@ export class ItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 				circulo: [1, 2, 3, 4].map(v => ({ value: v, label: `${v}º círculo` })),
 				categoria: [0, 1, 2, 3, 4].map(v => ({ value: v, label: ['0', 'I', 'II', 'III', 'IV'][v] })),
 				proficiencia: opts({ simples: 'Simples', taticas: 'Táticas', pesadas: 'Pesadas' }),
+				sabeUsar: opts({ '': 'Automático', sim: 'Sim', nao: 'Não' }),
 				tipoArma: opts({ 'corpo a corpo': 'Corpo a corpo', arremesso: 'Arremesso', disparo: 'Disparo', fogo: 'Fogo' }),
 				empunhadura: opts({ leve: 'Leve', 'uma mão': 'Uma mão', 'duas mãos': 'Duas mãos' })
 			}
