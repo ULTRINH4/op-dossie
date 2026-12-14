@@ -31,7 +31,7 @@
 
 		{{#if classes}}
 		<section class="op-block">
-			<h3 class="op-block__title">Classe</h3>
+			<h3 class="op-block__title"><span>Classe</span></h3>
 			<div class="op-options op-options--3">
 				{{#each classes}}
 				<label class="op-option {{#if checked}}is-checked{{/if}}"><input type="radio" name="classe" value="{{id}}" {{checked checked}}><span class="op-option__top"><span class="op-option__name">{{nome}}</span></span></label>
@@ -42,7 +42,7 @@
 
 		{{#if novaClasse}}
 		<section class="op-block">
-			<h3 class="op-block__title">Perícias da nova classe</h3>
+			<h3 class="op-block__title"><span>Perícias da nova classe</span></h3>
 			{{#each novaClasse.fixas}}
 			<div class="op-fixa">
 				<span class="op-fixa__label">{{nome}}</span>
@@ -65,7 +65,7 @@
 
 		{{#if atributos}}
 		<section class="op-block">
-			<h3 class="op-block__title">Aumento de atributo</h3>
+			<h3 class="op-block__title"><span>Aumento de atributo</span></h3>
 			<div class="op-pills" role="radiogroup" aria-label="Atributo que sobe">
 				{{#each atributos}}
 				<label class="op-pill {{#if bloqueado}}is-off{{/if}}"><input type="radio" name="atributo" value="{{k}}" {{checked checked}} {{disabled bloqueado}}>{{nome}} <small>{{#if motivo}}{{motivo}}{{else}}{{v}} → {{#if bloqueado}}máx.{{else}}{{v}}+1{{/if}}{{/if}}</small></label>
@@ -77,7 +77,7 @@
 		{{#if graus}}
 		<section class="op-block">
 			<div class="op-block__row">
-				<h3 class="op-block__title">Grau de treinamento</h3>
+				<h3 class="op-block__title"><span>Grau de treinamento</span></h3>
 				<span class="op-count">{{graus.marcadas}} de {{graus.conta}}</span>
 			</div>
 			<div class="op-pills">
@@ -92,7 +92,7 @@
 
 		{{#if trilhas}}
 		<section class="op-block">
-			<h3 class="op-block__title">Trilha</h3>
+			<h3 class="op-block__title"><span>Trilha</span></h3>
 			<div class="op-pills" role="radiogroup" aria-label="Trilha">
 				{{#each trilhas}}
 				<label class="op-pill"><input type="radio" name="trilha" value="{{id}}" {{checked checked}}>{{nome}}</label>
@@ -105,7 +105,7 @@
 
 		{{#if lembretes.length}}
 		<section class="op-block">
-			<h3 class="op-block__title">Também ganha (escolha na ficha)</h3>
+			<h3 class="op-block__title"><span>Também ganha (escolha na ficha)</span></h3>
 			<ul class="op-gains">{{#each lembretes}}<li>{{this}}</li>{{/each}}</ul>
 		</section>
 		{{/if}}

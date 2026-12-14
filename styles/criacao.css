@@ -38,8 +38,9 @@
 	display: grid;
 	grid-template-columns: 26px 1fr;
 	align-items: center;
-	gap: var(--op-space-3);
+	gap: 0 var(--op-space-3);
 	width: 100%;
+	height: auto;   /* o Foundry fixa a altura dos botões; a etapa com nota precisa crescer */
 	min-height: 40px;
 	padding: 6px 8px;
 	border: 0;
@@ -69,7 +70,7 @@
 .op-wstep.is-warn .op-wstep__n { border-color: var(--op-warn); color: var(--op-warn); }
 .op-wstep.is-skipped { opacity: .4; cursor: default; }
 .op-wstep.is-skipped:hover { background: transparent; color: var(--op-ink-3); }
-.op-wstep__note { grid-column: 2; font-family: var(--op-font-mono); font-size: var(--op-fs-1); color: var(--op-ink-3); margin-top: -4px; }
+.op-wstep__note { grid-column: 2; font-family: var(--op-font-mono); font-size: var(--op-fs-1); line-height: 1.2; color: var(--op-ink-3); }
 
 .op-criacao__res {
 	display: grid;

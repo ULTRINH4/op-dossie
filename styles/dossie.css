@@ -14,7 +14,7 @@
 .op-bar__temp { font-family: var(--op-font-mono); font-size: var(--op-fs-1); color: var(--op-info); }
 .op-bar__extra { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: var(--op-fs-2); color: var(--op-ink-3); }
 .op-dossie.op-agent .op-bar__extra input { width: 48px; height: 22px; text-align: center; border-color: var(--op-line); }
-.op-card.is-empty { border-style: dashed; }
+.op-card.is-empty { border-left-style: dashed; }
 
 /* graus de treino */
 .op-degree--g5 { background: var(--op-line); color: var(--op-ink); border-color: var(--op-line-strong); }
@@ -44,6 +44,11 @@
 .op-dossie .op-fields input:focus, .op-dossie .op-fields select:focus, .op-dossie .op-fields textarea:focus { outline: none; border-color: var(--op-focus); box-shadow: 0 0 0 1px var(--op-focus); }
 .op-forma { padding: var(--op-space-3) var(--op-space-4); border: 1px solid var(--op-line-soft); border-radius: var(--op-r-2); background: var(--op-surface); }
 .op-forma .op-fields { margin: var(--op-space-2) 0 0; }
+.op-passivo .op-hint { margin: var(--op-space-1) 0 var(--op-space-2); }
+.op-passivo__linha { display: flex; align-items: center; gap: var(--op-space-2); margin: 0 0 var(--op-space-2); }
+.op-passivo__linha select { flex: 2 1 0; min-width: 0; }
+.op-passivo__linha input { flex: 1 1 0; min-width: 0; }
+.op-passivo .op-fields { margin: var(--op-space-2) 0 0; }
 .op-dossie prose-mirror { display: block; min-height: 140px; border: 1px solid var(--op-line-soft); border-radius: var(--op-r-2); background: var(--op-surface); color: var(--op-ink); }
 
 /* ficha de ameaça */

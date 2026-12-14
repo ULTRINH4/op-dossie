@@ -1,35 +1,40 @@
 /**
  * Lanternas e escuridão.
- * - Itens que iluminam (lanterna tática, celular, sinalizador, vela, holofote) acendem uma luz no token.
- *   O botão fica no HUD do token e na linha do item na ficha; só aparece para quem tem a fonte.
+ * - Itens que iluminam (lanterna tática, holofote, sinalizador, notebook, celular, vela) acendem uma luz no token.
+ *   O botão fica na barra do rodapé (fx/hud-combate.mjs), no HUD do token e na linha do item na ficha;
+ *   só aparece para quem tem a fonte. Tecla L (configurável): acende a melhor fonte ou apaga.
  * - Lanterna tática: Ofuscar (ação de movimento): um ser em alcance curto fica ofuscado por 1 rodada
- *   e imune pelo resto da cena (OPRPG p. 65).
+ *   e imune pelo resto da cena (OPRPG p. 65). Gasta a ação de movimento e vira o token para o alvo.
  * - Cego no escuro (opcional): numa cena escura, agentes fora de qualquer luz ficam cegos (OPRPG p. 310).
  *   O mestre conectado calcula; só remove o cego que ele mesmo pôs.
+ * Os dados das fontes e os cálculos puros ficam em rules/luz.mjs.
  */
 import { SYSTEM_ID } from '../config.mjs';
+import { FONTES, fonteDe, ordenarPorPreferencia, rotacaoPara } from '../rules/luz.mjs';
+import { combatenteDe, gastarAcao, planejar } from './acoes.mjs';
+
+export { FONTES };
 
 const CANAL = `system.${SYSTEM_ID}`;
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? ''));
-
-/** Distâncias em metros (unidade da cena). `angulo` < 360 = cone para onde o token olha. */
-export const FONTES = [
-	{ id: 'lanterna', nome: 'Lanterna tática', teste: /lanterna/i, luz: { dim: 9, bright: 4.5, angle: 60, color: '#fff1cc', alpha: 0.35, attenuation: 0.6 }, ofusca: true },
-	{ id: 'holofote', nome: 'Holofote', teste: /holofote/i, luz: { dim: 18, bright: 9, angle: 60, color: '#f4f8ff', alpha: 0.4, attenuation: 0.5 } },
-	{ id: 'sinalizador', nome: 'Sinalizador', teste: /sinalizador/i, luz: { dim: 12, bright: 6, angle: 360, color: '#ff3b2f', alpha: 0.55, animation: { type: 'torch', speed: 4, intensity: 4 } } },
-	{ id: 'vela', nome: 'Vela', teste: /\bvela\b/i, luz: { dim: 3, bright: 1, angle: 360, color: '#ffb35c', alpha: 0.45, animation: { type: 'flame', speed: 3, intensity: 3 } } },
-	{ id: 'celular', nome: 'Celular', teste: /celular|smartphone/i, luz: { dim: 3, bright: 0, angle: 70, color: '#dce9ff', alpha: 0.25, attenuation: 0.8 } }
-];
 
 /** Alcance curto do Ofuscar, em metros. */
 const ALCANCE_CURTO = 9;
 /** A partir deste nível de escuridão a cena conta como escura para o cego automático. */
 const LIMIAR_ESCURO = 0.7;
 
-export const fonteDoItem = (item) => (item?.type === 'arma' ? null : FONTES.find(f => f.teste.test(item?.name ?? '')) ?? null);
-export const fontesDoAtor = (actor) => (actor?.items ?? []).filter(i => fonteDoItem(i));
+export const fonteDoItem = (item) => fonteDe(item?.name, item?.type);
+/** Fontes de luz do ator, na ordem de preferência. */
+export const fontesDoAtor = (actor) => ordenarPorPreferencia([...(actor?.items ?? [])]);
 
 /* --- acender / apagar ----------------------------------------------------- */
+
+/** Apaga a luz do sistema no token e devolve a luz que ele tinha antes. */
+async function apagarLuz(tokenDoc) {
+	const acesa = tokenDoc.getFlag(SYSTEM_ID, 'luz');
+	if (!acesa) return;
+	await tokenDoc.update({ light: acesa.original ?? {}, [`flags.${SYSTEM_ID}.luz`]: new foundry.data.operators.ForcedDeletion() });
+}
 
 /**
  * Acende (ou apaga, se já estiver acesa com esse item) a luz do item no token.
@@ -41,7 +46,7 @@ export async function alternarLuz(tokenDoc, item) {
 	if (!tokenDoc.isOwner) return ui.notifications.warn('Só quem controla o token acende a luz.');
 	const acesa = tokenDoc.getFlag(SYSTEM_ID, 'luz');
 	if (acesa?.item === item.id) {
-		await tokenDoc.update({ light: acesa.original ?? {}, [`flags.${SYSTEM_ID}.luz`]: new foundry.data.operators.ForcedDeletion() });
+		await apagarLuz(tokenDoc);
 		return false;
 	}
 	const original = acesa?.original ?? tokenDoc.toObject().light;
@@ -50,25 +55,59 @@ export async function alternarLuz(tokenDoc, item) {
 	return true;
 }
 
+/**
+ * Tecla de atalho: com a luz acesa, apaga; apagada, acende a melhor fonte do agente
+ * (ordem de rules/luz.mjs). Devolve true se havia o que fazer.
+ */
+export async function alternarLuzRapida(tokenDoc) {
+	if (!tokenDoc?.isOwner) return false;
+	if (tokenDoc.getFlag(SYSTEM_ID, 'luz')) { await apagarLuz(tokenDoc); return true; }
+	const [item] = fontesDoAtor(tokenDoc.actor);
+	if (!item) { ui.notifications.info(`${tokenDoc.name} não tem nada que ilumine.`); return true; }
+	await alternarLuz(tokenDoc, item);
+	return true;
+}
+
 /** Tokens do ator na cena atual. */
 const tokensDe = (actor) => actor?.getActiveTokens?.(false, true) ?? [];
 
 /* --- ofuscar ---------------------------------------------------------------- */
 
-/** Ofuscar com a lanterna tática: alvo marcado, alcance curto, imune pelo resto da cena. */
+/**
+ * Por que o Ofuscar não cabe nas ações do turno (texto), ou null se cabe.
+ * Só vale com o limite de ações ligado e o combate iniciado. O mestre vê o aviso, mas não é bloqueado.
+ */
+export function travaOfuscar(tokenDoc) {
+	if (!game.settings.get(SYSTEM_ID, 'limiteAcoes')) return null;
+	const p = planejar(combatenteDe(tokenDoc), 'movimento');
+	return p.ok ? null : p.motivo;
+}
+
+/**
+ * Ofuscar com a lanterna tática: alvo marcado, alcance curto, imune pelo resto da cena.
+ * Gasta a ação de movimento (no combate, com o limite ligado) e vira o token para o alvo.
+ * Devolve true quando o Ofuscar foi feito (ou pedido ao mestre).
+ */
 export async function ofuscar(actor, tokenOrigem = null) {
 	const origem = tokenOrigem ?? tokensDe(actor)[0];
-	if (!origem) return ui.notifications.warn('Coloque o token na cena para ofuscar.');
+	if (!origem) { ui.notifications.warn('Coloque o token na cena para ofuscar.'); return false; }
 	const luz = origem.getFlag(SYSTEM_ID, 'luz');
-	if (luz?.fonte !== 'lanterna') return ui.notifications.warn('Acenda a lanterna tática primeiro.');
+	if (luz?.fonte !== 'lanterna') { ui.notifications.warn('Acenda a lanterna tática primeiro.'); return false; }
 	const alvo = [...game.user.targets][0]?.document;
-	if (!alvo) return ui.notifications.warn('Marque o alvo (tecla T sobre o token) e tente de novo.');
-	const dist = canvas.grid.measurePath([origem.object?.center ?? origem, alvo.object?.center ?? alvo]).distance;
-	if (dist > ALCANCE_CURTO) return ui.notifications.warn(`${alvo.name} está a ${Math.round(dist)} m. O alcance curto é ${ALCANCE_CURTO} m.`);
+	if (!alvo) { ui.notifications.warn('Marque o alvo (tecla T sobre o token) e tente de novo.'); return false; }
+	const de = origem.object?.center ?? origem;
+	const para = alvo.object?.center ?? alvo;
+	const dist = canvas.grid.measurePath([de, para]).distance;
+	if (dist > ALCANCE_CURTO) { ui.notifications.warn(`${alvo.name} está a ${Math.round(dist)} m. O alcance curto é ${ALCANCE_CURTO} m.`); return false; }
+	if (!game.user.isGM && !game.users.activeGM) { ui.notifications.warn('O mestre precisa estar conectado.'); return false; }
+	if (!(await gastarAcao(origem, 'movimento'))) return false;
+	// O cone da lanterna aponta para onde o token olha: vira para o alvo.
+	const rotacao = rotacaoPara(de, para);
+	if (origem.rotation !== rotacao) await origem.update({ rotation: rotacao });
 	const pedido = { acao: 'ofuscar', alvo: alvo.uuid, origem: origem.uuid, de: game.user.id };
-	if (game.user.isGM) return aplicarOfuscar(pedido);
-	if (!game.users.activeGM) return ui.notifications.warn('O mestre precisa estar conectado.');
-	game.socket.emit(CANAL, pedido);
+	if (game.user.isGM) await aplicarOfuscar(pedido);
+	else game.socket.emit(CANAL, pedido);
+	return true;
 }
 
 /** Só no mestre. */
@@ -175,18 +214,20 @@ function hudToken(hud, html) {
 		b.className = `control-icon op-luz-hud ${ligado ? 'active' : ''}`;
 		b.dataset.tooltip = `${ligado ? 'Apagar' : 'Acender'}: ${item.name}`;
 		b.setAttribute('aria-label', b.dataset.tooltip);
-		b.innerHTML = `<i class="fa-solid ${f.id === 'celular' ? 'fa-mobile-screen' : f.id === 'vela' ? 'fa-fire-flame-simple' : f.id === 'sinalizador' ? 'fa-fire' : 'fa-lightbulb'}" aria-hidden="true"></i>`;
+		b.innerHTML = `<i class="fa-solid ${f.icone}" aria-hidden="true"></i>`;
 		b.addEventListener('click', async (ev) => { ev.preventDefault(); ev.stopPropagation(); await alternarLuz(tokenDoc, item); hud.render(); });
 		coluna.append(b);
 	}
 	if (acesa?.fonte === 'lanterna') {
+		const trava = travaOfuscar(tokenDoc);
 		const b = document.createElement('button');
 		b.type = 'button';
-		b.className = 'control-icon op-luz-hud';
-		b.dataset.tooltip = 'Ofuscar o alvo marcado (ação de movimento)';
+		b.className = `control-icon op-luz-hud ${trava ? 'is-travado' : ''}`;
+		b.dataset.tooltip = trava ?? 'Ofuscar o alvo marcado (ação de movimento)';
 		b.setAttribute('aria-label', b.dataset.tooltip);
+		if (trava) b.setAttribute('aria-disabled', 'true');
 		b.innerHTML = '<i class="fa-solid fa-sun" aria-hidden="true"></i>';
-		b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); ofuscar(ator, tokenDoc); });
+		b.addEventListener('click', async (ev) => { ev.preventDefault(); ev.stopPropagation(); await ofuscar(ator, tokenDoc); hud.render(); });
 		coluna.append(b);
 	}
 }
@@ -209,17 +250,19 @@ function fichaAgente(app, html) {
 		b.dataset.tooltip = tok ? `${ligado ? 'Apagar' : 'Acender'} (${f.nome.toLowerCase()})` : 'Coloque o token na cena para acender';
 		b.setAttribute('aria-label', b.dataset.tooltip);
 		b.disabled = !tok;
-		b.innerHTML = '<i class="fa-solid fa-lightbulb" aria-hidden="true"></i>';
+		b.innerHTML = `<i class="fa-solid ${f.icone}" aria-hidden="true"></i>`;
 		b.addEventListener('click', async (ev) => { ev.preventDefault(); ev.stopPropagation(); await alternarLuz(tok, item); app.render(); });
 		ctl.prepend(b);
 		if (f.ofusca && ligado) {
+			const trava = travaOfuscar(tok);
 			const o = document.createElement('button');
 			o.type = 'button';
-			o.className = 'op-luz-btn';
-			o.dataset.tooltip = 'Ofuscar o alvo marcado (ação de movimento)';
+			o.className = `op-luz-btn ${trava ? 'is-travado' : ''}`;
+			o.dataset.tooltip = trava ?? 'Ofuscar o alvo marcado (ação de movimento)';
 			o.setAttribute('aria-label', o.dataset.tooltip);
+			if (trava) o.setAttribute('aria-disabled', 'true');
 			o.innerHTML = '<i class="fa-solid fa-sun" aria-hidden="true"></i>';
-			o.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); ofuscar(ator, tok); });
+			o.addEventListener('click', async (ev) => { ev.preventDefault(); ev.stopPropagation(); await ofuscar(ator, tok); app.render(); });
 			ctl.prepend(o);
 		}
 	}
@@ -232,6 +275,18 @@ export function registrarConfigLuz() {
 		scope: 'world', config: true, type: Boolean, default: true,
 		onChange: (v) => { if (!game.user.isActiveGM) return; if (v) recalcularEscuro(); else limparEscuro(); }
 	});
+	// Atalho: acende a melhor fonte do token selecionado, ou apaga.
+	game.keybindings.register(SYSTEM_ID, 'alternarLuz', {
+		name: 'Acender ou apagar a luz',
+		hint: 'Com um token seu selecionado: acende a melhor fonte de luz dele (lanterna tática, holofote, sinalizador, notebook, celular, vela) ou apaga a que estiver acesa.',
+		editable: [{ key: 'KeyL' }],
+		onDown: () => {
+			const sel = canvas?.ready ? canvas.tokens.controlled : [];
+			if (sel.length !== 1 || !sel[0].document.isOwner) return false;
+			alternarLuzRapida(sel[0].document);
+			return true;
+		}
+	});
 }
 
 export function registrarLuz() {
@@ -240,7 +295,7 @@ export function registrarLuz() {
 	// Luz apagada quando o item sai da ficha.
 	Hooks.on('deleteItem', async (item) => {
 		if (!fonteDoItem(item) || !game.user.isActiveGM) return;
-		for (const t of tokensDe(item.parent)) if (t.getFlag(SYSTEM_ID, 'luz')?.item === item.id) await t.update({ light: t.getFlag(SYSTEM_ID, 'luz').original ?? {}, [`flags.${SYSTEM_ID}.luz`]: new foundry.data.operators.ForcedDeletion() });
+		for (const t of tokensDe(item.parent)) if (t.getFlag(SYSTEM_ID, 'luz')?.item === item.id) await apagarLuz(t);
 	});
 	// Cego no escuro: recalcula quando algo que mexe em luz ou posição muda.
 	Hooks.on('updateToken', (doc, mud) => { if (['x', 'y', 'light', 'hidden', 'rotation', 'elevation'].some(k => k in mud)) recalcularEscuro(); });

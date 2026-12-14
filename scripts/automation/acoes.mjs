@@ -7,6 +7,9 @@
  */
 import { SYSTEM_ID } from '../config.mjs';
 import { usaDadoUso } from './dado-uso.mjs';
+import { worldRules } from '../rules/table-rules.mjs';
+import { condicaoQueImpede } from '../rules/turno.mjs';
+import { CONDICAO, condicoesAtivas } from './condicoes.mjs';
 
 export function registrarConfigAcoes() {
 	game.settings.register(SYSTEM_ID, 'limiteAcoes', {
@@ -74,6 +77,7 @@ export function planejar(c, execucao) {
  * O mestre sempre pode; só recebe o aviso.
  */
 export async function gastarAcao(actor, execucao, { item = null, apenasConferir = false } = {}) {
+	if (!apenasConferir) avisarCondicao(actor, execucao, item);
 	if (!ativo()) return true;
 	const c = combatenteDe(actor);
 	const p = planejar(c, execucao);
@@ -84,6 +88,33 @@ export async function gastarAcao(actor, execucao, { item = null, apenasConferir 
 	}
 	if (!apenasConferir && p.novo && c) await salvar(c, p.novo);
 	return true;
+}
+
+const avisados = new Map();
+
+/**
+ * Personagem atordoado, pasmo, surpreendido, paralisado ou inconsciente tentou agir no combate:
+ * o mestre é avisado (sussurro) e a ação segue. Um aviso por personagem por turno.
+ */
+function avisarCondicao(actor, execucao, item) {
+	if (worldRules().automacao?.condicoesTurno === false) return;
+	const combat = game.combat;
+	if (!combat?.started || !combatenteDe(actor)) return;
+	const id = condicaoQueImpede(condicoesAtivas(actor), execucao);
+	if (!id) return;
+	const vez = `${combat.id}:${chave(combat)}`;
+	if (avisados.get(actor.uuid) === vez) return;
+	avisados.set(actor.uuid, vez);
+	const nome = CONDICAO[id].nome.toLowerCase();
+	const oque = item ? `usar ${item.name}` : `uma ${NOME[execucao] ?? 'ação'}`;
+	const regra = id === 'paralisado' ? 'só pode fazer ações puramente mentais' : id === 'inconsciente' ? 'não pode fazer ações nem reações' : 'não pode fazer ações (só reações)';
+	const texto = `${actor.name} está ${nome} e tentou ${oque}: ${regra}.`;
+	if (game.user.isGM) return void ui.notifications.warn(texto);
+	const esc = foundry.utils.escapeHTML;
+	ChatMessage.create({
+		speaker: ChatMessage.getSpeaker({ actor }), whisper: ChatMessage.getWhisperRecipients('GM').map(u => u.id),
+		content: `<div class="op-dossie op-chatcard op-regra"><header class="op-chatcard__head"><img src="${CONDICAO[id].img}" alt=""><div><p class="op-chatcard__eyebrow">${esc(CONDICAO[id].nome)} · só o mestre vê</p><h3>${esc(actor.name)} tentou agir</h3></div></header><div class="op-chatcard__text"><p>${esc(texto)} A ação não foi bloqueada.</p></div></div>`
+	}).catch(err => console.error(`${SYSTEM_ID} | aviso de condição`, err));
 }
 
 /** Execução de um item para o limite (arma: padrão; equipamento só quando gasta algo). */

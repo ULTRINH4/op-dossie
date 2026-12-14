@@ -189,7 +189,10 @@
     "automacao": {
       "municao": true,
       "ocultarDanoAmeacas": true,
-      "bloquearLimites": true
+      "bloquearLimites": true,
+      "condicoesTurno": true,
+      "socorro": true,
+      "duracaoRituais": true
     }
   },
   "automacao": [
@@ -207,6 +210,21 @@
       "id": "bloquearLimites",
       "nome": "Bloquear gasto acima do limite",
       "dica": "O jogador não consegue usar um poder ou conjurar uma forma de ritual que custe mais que o limite de PE (ou PD) por turno, nem uma forma Discente ou Verdadeira sem o círculo ou a afinidade exigidos. O mestre vê o aviso e pode conjurar mesmo assim. Desligado, fica só o aviso."
+    },
+    {
+      "id": "condicoesTurno",
+      "nome": "Condições no início do turno",
+      "dica": "No combate, quando começa o turno de quem está sangrando, em chamas, confuso ou asfixiado, o sistema solta o cartão do teste ou aplica a perda de PV, e lembra o mestre de quem está envenenado. O mestre pode desfazer a perda no cartão. Também avisa o mestre quando alguém atordoado, pasmo, surpreendido, paralisado ou inconsciente tenta agir (Livro de Regras, pp. 310–311)."
+    },
+    {
+      "id": "socorro",
+      "nome": "Contar socorros",
+      "dica": "Quando alguém fica morrendo, enlouquecendo ou sangrando, sai um cartão com o teste que encerra a condição (Medicina ou Diplomacia). A DT de estabilizar e de acalmar sobe 5 a cada vez que já deu certo na cena, e o sistema tira a condição quando o teste passa."
+    },
+    {
+      "id": "duracaoRituais",
+      "nome": "Duração dos rituais",
+      "dica": "Ritual com duração em dados (por exemplo, 1d4 rodadas) tem a duração rolada ao conjurar e termina sozinho. Na troca de cena, o mestre recebe a lista dos rituais que continuam ativos."
     }
   ]
 }

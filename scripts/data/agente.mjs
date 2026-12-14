@@ -7,6 +7,7 @@ import { rulesFor } from '../rules/table-rules.mjs';
 import { modsCondicoes, deslocamentoComCondicoes } from '../automation/condicoes.mjs';
 import { FAIXAS, DESVANTAGENS } from '../rules/opcionais-dados.mjs';
 import { circuloMaximo } from '../rules/limites.mjs';
+import { somarPassivos } from '../rules/poder-passivo.mjs';
 import { proficiencias, sabeUsarArma, sabeUsarProtecao, penalidadeDeCarga } from '../rules/proficiencia.mjs';
 
 const { fields } = foundry.data;
@@ -88,6 +89,10 @@ export class AgenteData extends foundry.abstract.TypeDataModel {
 			const per = f.porNivel ? evalFormula(f.porNivel, attr) : 0;
 			return ini + Math.max(n - 1, 0) * per;
 		};
+		// Poderes que valem o tempo todo: proficiências e bônus (o campo do item decide, não o nome).
+		const poderes = this.parent.items.filter(i => i.type === 'poder').map(i => ({ nome: i.name, concede: i.system.concede, bonus: i.system.bonus }));
+		const passivo = this.passivo = somarPassivos(poderes, (v) => evalFormula(String(v).replace(/N[IÍ]VEL/gi, n), attr));
+		const pb = (k) => passivo.bonus[k] ?? 0;
 		const r = this.recursos;
 		const ip = indicePatente(this.patente.pp);
 		const te = this.parent.getFlag?.(SYSTEM_ID, 'treinamentoEspecial');
@@ -117,6 +122,9 @@ export class AgenteData extends foundry.abstract.TypeDataModel {
 		const efeitos = (this.parent.effects ?? []).filter(e => !e.disabled);
 		const flag = (k) => this.parent.getFlag?.(SYSTEM_ID, k);
 		const peKey = r.pe.max ? 'pe' : 'pd';
+		r.pv.max += pb('pv');
+		r[peKey].max = Math.max(r[peKey].max + pb('pe'), 0);
+		if (peKey === 'pe') r.san.max = Math.max(r.san.max + pb('san'), 0);
 		const feridasVig = efeitos.filter(e => e.getFlag(SYSTEM_ID, 'ferimento') === 'vig').length;
 		if (feridasVig) r.pv.max = Math.max(r.pv.max - feridasVig * n, 1);
 		const idade = flag('idade');
@@ -145,7 +153,7 @@ export class AgenteData extends foundry.abstract.TypeDataModel {
 		const carga = this.carga = this.#prepareCarga(attr.for);
 		// Proficiências pela classe e pelos poderes; proteções em uso pesam nas perícias com carga (OPRPG p. 62).
 		const protecoes = this.parent.items.filter(i => i.type === 'protecao' && i.system.equipado);
-		this.proficiencias = proficiencias({ classe: classe?.chave, poderes: this.parent.items.filter(i => i.type === 'poder').map(i => i.name) });
+		this.proficiencias = proficiencias({ classe: classe?.chave, poderes });
 		this.protecaoSemProficiencia = protecoes.filter(i => !sabeUsarProtecao(this.proficiencias, { ...i.system, nome: i.name })).map(i => i.name);
 		const penalProtecao = penalidadeDeCarga(protecoes.map(i => i.system));
 		for (const [k, def] of Object.entries(PERICIAS)) {
@@ -153,21 +161,20 @@ export class AgenteData extends foundry.abstract.TypeDataModel {
 			const penal = def.carga ? (carga.sobrecarregado ? -5 : 0) + penalProtecao : 0;
 			// Desvantagens de idade com número fixo (Catarata, Rabugento...).
 			const idadePen = desv.reduce((s, d) => s + (d.pericias?.[k] ?? 0) + (d.presenca && def.atributo === 'pre' && k !== 'intimidacao' ? d.presenca : 0), 0);
-			this.periciasCalc[k] = { atributo: def.atributo, dados: attr[def.atributo], total: p.grau + p.bonus + penal + idadePen };
+			this.periciasCalc[k] = { atributo: def.atributo, dados: attr[def.atributo], total: p.grau + p.bonus + penal + idadePen + pb(k) };
 		}
 
 		// Defesa = 10 + AGI + proteções em uso + bônus.
 		const cond = this.condicoes = modsCondicoes(this.parent);
-		this.defesaTotal = 10 + attr.agi + protecoes.reduce((s, i) => s + (i.system.defesa || 0), 0) + this.defesa.bonus - cond.defesa + (FAIXAS[idade?.faixa]?.defesa ?? 0);
+		this.defesaTotal = 10 + attr.agi + protecoes.reduce((s, i) => s + (i.system.defesa || 0), 0) + this.defesa.bonus + pb('defesa') - cond.defesa + (FAIXAS[idade?.faixa]?.defesa ?? 0);
 		this.esquiva = this.defesaTotal + this.periciasCalc.reflexos.total;
-		const baseDesloc = (FAIXAS[idade?.faixa]?.deslocamento ?? this.deslocamento.base) + desv.reduce((s, d) => s + (d.deslocamento ?? 0), 0);
+		const baseDesloc = (FAIXAS[idade?.faixa]?.deslocamento ?? this.deslocamento.base) + pb('deslocamento') + desv.reduce((s, d) => s + (d.deslocamento ?? 0), 0);
 		this.deslocamentoTotal = deslocamentoComCondicoes(Math.max(baseDesloc - (carga.sobrecarregado ? 3 : 0), 0), cond.desloc);
 		this.dtRitual = 10 + this.limitePEBase + attr.pre;
 		// Conjuração: maior círculo que pode lançar e limite de gasto num ritual.
-		// Presença Poderosa (Ocultista, Conduíte NEX 40%) soma a Presença ao limite, só para rituais.
+		// Presença Poderosa (Ocultista, Conduíte NEX 40%) soma a Presença ao limite, só para rituais: é um bônus do poder.
 		this.circuloMax = circuloMaximo({ classe: classe?.chave, passos: n });
-		const presencaPoderosa = this.parent.items.some(i => i.type === 'poder' && /^presen[cç]a poderosa$/i.test(i.name.trim()));
-		this.limiteRitual = this.limitePE + (presencaPoderosa ? attr.pre : 0);
+		this.limiteRitual = this.limitePE + pb('limiteRitual');
 
 		// Patente pelos pontos de prestígio.
 		this.patenteAtual = PATENTES[ip];

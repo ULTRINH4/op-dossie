@@ -9,7 +9,9 @@
 import { SYSTEM_ID, ATRIBUTOS, PERICIAS, PATENTES, PATENTE_CLASSE } from '../config.mjs';
 import { DATA, worldRules, classAvailable, trilhaAvailable, origemAvailable } from '../rules/table-rules.mjs';
 import { evalFormula } from '../data/agente.mjs';
+import { itensDosCompendios } from '../compendium/mundo.mjs';
 import { FAIXAS, DESVANTAGENS, INTERESSES } from '../rules/opcionais-dados.mjs';
+import { porEtiqueta } from './documento.mjs';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -154,11 +156,20 @@ export class CriacaoAgente extends HandlebarsApplicationMixin(ApplicationV2) {
 
 	get title() { return this.#actor ? `Assistente de criação: ${this.#actor.name}` : 'Novo agente'; }
 
-	/** Itens de classe, origem, trilha e poder de origem dos compêndios do sistema. */
+	async _renderFrame(options) {
+		const frame = await super._renderFrame(options);
+		porEtiqueta(frame, { texto: 'Formulário de admissão' });
+		return frame;
+	}
+
+	/** Itens de classe, origem, trilha e poder de origem dos compêndios do sistema; a versão do mundo, se houver, vence. */
 	async #carregar() {
 		if (this.#docs) return this.#docs;
-		const pegar = async (nome) => (await game.packs.get(`${SYSTEM_ID}.${nome}`)?.getDocuments()) ?? [];
-		const [classes, origens, trilhas, poderes] = await Promise.all(['classes', 'origens', 'trilhas', 'poderes'].map(pegar));
+		const [classes, origens, trilhas, poderes] = await Promise.all([
+			itensDosCompendios('classes'), itensDosCompendios('origens'),
+			itensDosCompendios('trilhas', d => `${d.system.classe}:${d.system.chave}`),
+			itensDosCompendios('poderes', d => (d.system.tipo === 'origem' ? d.system.requisitos : ''))
+		]);
 		const porChave = (lista) => new Map(lista.map(d => [d.system.chave, d]));
 		this.#docs = {
 			classes: porChave(classes), origens: porChave(origens),

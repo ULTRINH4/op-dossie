@@ -2,20 +2,20 @@
 	{{#if leitura}}
 		{{#if is.classe}}
 		<section class="op-block">
-			<h2 class="op-block__title">Atributos da classe</h2>
+			<h2 class="op-block__title"><span>Atributos da classe</span></h2>
 			<table class="op-stats">
 				<thead><tr><th scope="col"></th><th scope="col">Inicial</th><th scope="col">A cada nível</th></tr></thead>
 				<tbody>{{#each stats}}<tr><th scope="row">{{k}}</th><td>{{a}}</td><td>{{b}}</td></tr>{{/each}}</tbody>
 			</table>
 		</section>
 		<section class="op-block">
-			<h2 class="op-block__title">Perícias e proficiências</h2>
+			<h2 class="op-block__title"><span>Perícias e proficiências</span></h2>
 			<ul class="op-chips">{{#each pericias}}<li class="op-chip">{{this}}</li>{{/each}}{{#if system.periciasLivres}}<li class="op-chip">+ {{system.periciasLivres}} à escolha</li>{{/if}}</ul>
 			{{#if system.proficiencias.length}}<p class="op-lead">Proficiências: {{#each system.proficiencias}}{{this}}{{#unless @last}}, {{/unless}}{{/each}}.</p>{{/if}}
 		</section>
 		{{#if progressao.length}}
 		<section class="op-block">
-			<h2 class="op-block__title">Progressão</h2>
+			<h2 class="op-block__title"><span>Progressão</span></h2>
 			<ol class="op-progress">{{#each progressao}}<li><span class="op-progress__when">{{quando}}</span><span>{{ganhos}}</span></li>{{/each}}</ol>
 		</section>
 		{{/if}}
@@ -23,13 +23,13 @@
 
 		{{#if is.origem}}
 		<section class="op-block">
-			<h2 class="op-block__title">Perícias treinadas</h2>
+			<h2 class="op-block__title"><span>Perícias treinadas</span></h2>
 			<ul class="op-chips">{{#each system.pericias}}<li class="op-chip">{{this}}</li>{{/each}}</ul>
 			{{#if system.comunidade}}<p class="op-lead">Origem da comunidade{{#if system.autores}} · {{system.autores}}{{/if}}</p>{{/if}}
 		</section>
 		{{#if system.poder.nome}}
 		<section class="op-block">
-			<h2 class="op-block__title">{{system.poder.nome}}</h2>
+			<h2 class="op-block__title"><span>{{system.poder.nome}}</span></h2>
 			<div class="op-ability__text">{{{poderHTML}}}</div>
 		</section>
 		{{/if}}
@@ -37,7 +37,7 @@
 
 		{{#if habilidades.length}}
 		<section class="op-block">
-			<h2 class="op-block__title">Habilidades</h2>
+			<h2 class="op-block__title"><span>Habilidades</span></h2>
 			{{#each habilidades}}
 			<article class="op-ability">
 				<h3 class="op-ability__name">{{nome}} {{#if quando}}<span class="op-tag">{{quando}}</span>{{/if}}{{#if custo}} <span class="op-tag">{{custo}}</span>{{/if}}</h3>
@@ -108,9 +108,12 @@
 		<label>Duração (texto)<input type="text" name="system.duracao.texto" value="{{system.duracao.texto}}"></label>
 		<label>Resistência: perícia<input type="text" name="system.resistencia.pericia" value="{{system.resistencia.pericia}}"></label>
 		<label>Resistência: efeito<select name="system.resistencia.efeito">{{selectOptions o.efeito selected=system.resistencia.efeito valueAttr="value" labelAttr="label"}}</select></label>
+		<label class="op-wide">Resistência (texto do cartão)<input type="text" name="system.resistencia.texto" value="{{system.resistencia.texto}}" placeholder="Vazio: usa a perícia e o efeito acima. Ex.: Fortitude parcial"></label>
+		<label class="op-wide">Condições que aplica<multi-select name="system.condicoes">{{selectOptions o.condicoes selected=condicoesDoRitual valueAttr="value" labelAttr="label"}}</multi-select></label>
 		<label>Dano<input type="text" name="system.dano.formula" value="{{system.dano.formula}}"></label>
 		<label>Tipo de dano<select name="system.dano.tipo">{{selectOptions o.dano selected=system.dano.tipo valueAttr="value" labelAttr="label"}}</select></label>
 		<label class="op-wide">Cura<input type="text" name="system.cura" value="{{system.cura}}" placeholder="ex.: 2d8+2"></label>
+		<label class="op-wide">Efeito visual<select name="system.efeito">{{selectOptions o.efeitoVisual selected=system.efeito valueAttr="value" labelAttr="label"}}</select></label>
 		{{/if}}
 
 		{{#if is.poder}}
@@ -125,11 +128,32 @@
 		{{/if}}
 	</div>
 
+	{{#if is.poder}}
+	<section class="op-block op-passivo">
+		<header class="op-block__row">
+			<h2 class="op-block__title"><span>Sempre ativo</span></h2>
+			{{#if editable}}<button type="button" class="op-link" data-action="bonusNovo">Adicionar bônus</button>{{/if}}
+		</header>
+		<p class="op-hint">O que o poder dá sem precisar ser usado. O valor aceita número, atributo e NIVEL: 2, PRE, 2*NIVEL.</p>
+		{{#if passivoPeloNome}}<p class="op-hint">Reconhecido pelo nome: {{passivoPeloNome}}. Preencha abaixo para mudar.</p>{{/if}}
+		{{#each system.bonus}}
+		<div class="op-passivo__linha">
+			<select name="system.bonus.{{@index}}.alvo" aria-label="O que muda">{{selectOptions ../o.alvoBonus selected=alvo valueAttr="value" labelAttr="label"}}</select>
+			<input type="text" name="system.bonus.{{@index}}.valor" value="{{valor}}" aria-label="Valor" placeholder="2, PRE, NIVEL">
+			{{#if ../editable}}<button type="button" class="op-link" data-action="bonusTirar" data-indice="{{@index}}" aria-label="Tirar este bônus"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>{{/if}}
+		</div>
+		{{/each}}
+		<div class="op-fields">
+			<label class="op-wide">Proficiências que dá<multi-select name="system.concede">{{selectOptions o.concede selected=system.concede valueAttr="value" labelAttr="label"}}</multi-select></label>
+		</div>
+	</section>
+	{{/if}}
+
 	{{#if is.ritual}}
 	{{#each formas}}
 	<section class="op-block op-forma">
 		<header class="op-block__row">
-			<h2 class="op-block__title">{{titulo}}</h2>
+			<h2 class="op-block__title"><span>{{titulo}}</span></h2>
 			<button type="button" class="op-link" data-action="forma" data-forma="{{k}}">{{#if f}}Remover forma{{else}}Adicionar forma{{/if}}</button>
 		</header>
 		{{#if f}}
@@ -146,7 +170,7 @@
 	{{/if}}
 
 	<section class="op-block">
-		<h2 class="op-block__title">Descrição</h2>
+		<h2 class="op-block__title"><span>Descrição</span></h2>
 		{{#if editable}}
 		<prose-mirror name="system.descricao" data-document-uuid="{{item.uuid}}" value="{{system.descricao}}" collaborate="true" toggled="true">{{{descricaoHTML}}}</prose-mirror>
 		{{else}}<div class="op-ability__text">{{{descricaoHTML}}}</div>{{/if}}

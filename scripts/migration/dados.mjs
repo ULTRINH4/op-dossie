@@ -39,6 +39,17 @@ export const MIGRACOES = [
 				if (caminho && foundry.utils.getProperty(actor, caminho) < 0) await actor.update({ [caminho]: 0 });
 			}
 		}
+	},
+	{
+		versao: 2,
+		nome: 'Rituais ativos viram Active Effect: cartões antigos ficam encerrados',
+		async rodar() {
+			// A marca no mapa passou a vir do efeito na ficha. Cartões de antes não têm efeito: ficam encerrados.
+			for (const m of game.messages) {
+				const f = m.flags?.[SYSTEM_ID];
+				if (f?.ritual?.persiste && !f.resultados?.encerrado) await m.update({ [`flags.${SYSTEM_ID}.resultados.encerrado`]: true });
+			}
+		}
 	}
 ];
 

@@ -4,6 +4,9 @@
  */
 import { SYSTEM_ID } from '../config.mjs';
 import { iconeItem, iconeRitual } from './icones.mjs';
+import { CONDICOES } from '../automation/condicoes.mjs';
+import { idsDeCondicao } from '../rules/resistencia.mjs';
+import { passivoDoLivro } from '../rules/poder-passivo.mjs';
 
 const ALPHA = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 export function stableId(text) {
@@ -50,7 +53,7 @@ export function ritualToItem(e) {
 			alvo: e.alvo ?? '', area: e.area?.texto ?? '',
 			duracao: { chave: DUR[e.duracao] ?? '', texto: e.duracaoTexto ?? '' },
 			resistencia: { pericia: e.resistencia?.pericia ?? '', efeito: RES[e.resistencia?.efeito] ?? '', texto: e.resistencia?.texto ?? '' },
-			custo: e.custo ?? null, dano: dano(e.dano), cura: str(e.cura), condicoes: e.condicoes ?? [],
+			custo: e.custo ?? null, dano: dano(e.dano), cura: str(e.cura), condicoes: idsDeCondicao(e.condicoes, CONDICOES.map(c => c.id)),
 			discente: forma(e.discente), verdadeiro: forma(e.verdadeiro)
 		}
 	};
@@ -85,7 +88,7 @@ export function origemPoderToItem(e) {
 	if (!e.poder?.nome) return null;
 	return {
 		_id: stableId(`origem-poder:${e.id}`), name: e.poder.nome, type: 'poder', img: iconeItem('poder', e.id, 'origem'),
-		system: { descricao: e.poder.texto ?? '', fonte: fonte(e), revisar: e.revisar || '', tipo: 'origem', requisitos: `Origem: ${e.nome}` }
+		system: { descricao: e.poder.texto ?? '', fonte: fonte(e), revisar: e.revisar || '', tipo: 'origem', requisitos: `Origem: ${e.nome}`, ...passivoDoLivro(e.poder.nome) }
 	};
 }
 
@@ -105,7 +108,7 @@ export function poderToItem(e) {
 		system: {
 			descricao: e.texto ?? '', fonte: fonte(e), revisar: e.revisar || '',
 			tipo: e.tipo ?? 'outro', classe: str(e.classe), elemento: el(e.elemento),
-			requisitos: str(e.requisitos ?? e.requisito), custo, ...limiteDoTexto(e.texto)
+			requisitos: str(e.requisitos ?? e.requisito), custo, ...limiteDoTexto(e.texto), ...passivoDoLivro(e.nome)
 		}
 	};
 }

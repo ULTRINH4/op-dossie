@@ -18,19 +18,21 @@
 .op-flavor { display: block; font-family: var(--op-font-head); font-size: var(--op-fs-6); letter-spacing: .03em; text-transform: uppercase; color: var(--op-ink); }
 
 .chat-message.op-msg .dice-roll { margin-top: 4px; }
-.chat-message.op-msg .dice-result { display: flex; flex-direction: column; gap: 4px; }
+/* O resultado é o que se lê primeiro; a fórmula fica de legenda, sem caixa. */
+.chat-message.op-msg .dice-result { display: flex; flex-direction: column; gap: 0; }
 .chat-message.op-msg .dice-formula {
-	order: 2; margin: 0; padding: 2px 8px; border: 1px solid var(--op-line-soft); border-radius: var(--op-r-1);
-	background: transparent; font-family: var(--op-font-mono); font-size: var(--op-fs-2); color: var(--op-ink-3); text-align: center;
-}
-.chat-message.op-msg .dice-total {
-	order: 1; margin: 0; padding: 4px 0; border: 1px solid var(--op-line); border-radius: var(--op-r-1);
-	background: var(--op-surface); color: var(--op-ink);
-	font-family: var(--op-font-head); font-size: var(--op-fs-10); font-weight: 400; line-height: 1.1; text-align: center;
+	order: 2; margin: 0; padding: 0; border: 0; border-radius: 0;
+	background: transparent; font-family: var(--op-font-mono); font-size: var(--op-fs-1); color: var(--op-ink-3); text-align: left;
 	box-shadow: none;
 }
-.chat-message.op-msg .dice-total.critical { color: var(--op-ok); border-color: #3f6b3f; }
-.chat-message.op-msg .dice-total.fumble { color: var(--op-danger); border-color: #6b2b27; }
+.chat-message.op-msg .dice-total {
+	order: 1; margin: 0; padding: 0; border: 0; border-radius: 0;
+	background: transparent; color: var(--op-ink-hi);
+	font-family: var(--op-font-head); font-size: var(--op-fs-11); font-weight: 600; line-height: 1.05; text-align: left;
+	box-shadow: none;
+}
+.chat-message.op-msg .dice-total.critical { color: var(--op-ok); }
+.chat-message.op-msg .dice-total.fumble { color: var(--op-danger); }
 .chat-message.op-msg .dice-tooltip { order: 3; }
 .chat-message.op-msg .dice-tooltip .part-header { color: var(--op-ink-3); font-family: var(--op-font-mono); font-size: var(--op-fs-2); }
 .chat-message.op-msg .dice-tooltip .tooltip-part { border-color: var(--op-line-soft); background: transparent; }
@@ -57,7 +59,8 @@
 .op-btn-roll:hover, .op-apply button:hover, .op-chatcard__btns button:hover { background: color-mix(in srgb, var(--el, var(--op-accent)) 28%, var(--op-surface)); transform: translateY(-1px); }
 .op-btn-roll:active, .op-apply button:active, .op-chatcard__btns button:active { transform: translateY(0); }
 .op-btn-roll:focus-visible, .op-apply button:focus-visible { outline: 2px solid var(--op-focus); outline-offset: 2px; }
-.op-apply { display: flex; gap: 6px; margin-top: 8px; }
+.op-apply { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.op-apply__nota { flex: 1 0 100%; margin: 0; font-size: var(--op-fs-3); color: var(--op-ink-2, inherit); }
 .op-apply button + button { flex: 0 0 44px; }
 
 /* --- diálogos do sistema -------------------------------------------------- */
@@ -96,13 +99,13 @@
 /* --- alvos no cartão ----------------------------------------------------- */
 .op-targets { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 0; padding: 0; list-style: none; }
 .op-target {
-	display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto; align-items: center; gap: 8px;
+	display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px;
 	min-height: 34px; padding: 4px 6px; border: 1px solid var(--op-line-soft); border-radius: var(--op-r-1); background: var(--op-surface);
 }
 .op-target img { width: 26px; height: 26px; border: 0; border-radius: 50%; object-fit: cover; background: var(--op-surface-2); }
-.op-target__name { font-size: var(--op-fs-4); font-weight: 600; color: var(--op-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-target__name { font-size: var(--op-fs-4); font-weight: 600; line-height: 1.2; color: var(--op-ink); flex: 1 1 0; min-width: min-content; max-width: calc(100% - 34px); overflow-wrap: break-word; }
 .op-target__def { font-family: var(--op-font-mono); font-size: var(--op-fs-1); color: var(--op-ink-3); }
-.op-target__state { padding: 1px 8px; border-radius: 999px; font-size: var(--op-fs-2); font-weight: 700; letter-spacing: .02em; }
+.op-target__state { margin-left: auto; padding: 1px 8px; border-radius: 999px; font-size: var(--op-fs-2); font-weight: 700; letter-spacing: .02em; }
 .op-target__state.is-hit { background: rgba(111, 191, 111, .16); color: var(--op-ok); }
 .op-target__state.is-miss { background: rgba(179, 38, 30, .18); color: #ffa49e; }
 .op-target__btn {
@@ -114,7 +117,8 @@
 .op-target__btn:active { transform: translateY(0); }
 .op-interludio__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1 1 100%; }
 .op-interludio__lista .op-target { flex-wrap: wrap; }
-.op-dossie .op-interludio__prato { flex: 1 1 100%; height: 26px; font-size: var(--op-fs-3); }
+.op-dossie .op-interludio__prato { flex: 1 1 100%; height: 26px; font-size: var(--op-fs-3); color: var(--op-ink); background: var(--op-surface-2); border-color: var(--op-line); }
+.op-dossie .op-interludio__prato option { color: #ece5da; background: #1b1819; }
 .op-interludio__fim { margin-top: 8px; }
 .op-target__btn:focus-visible { outline: 2px solid var(--op-focus); outline-offset: 2px; }
 
@@ -149,7 +153,10 @@
 
 /* resultado já rolado num cartão */
 .op-card__test.is-done { margin-top: 0; background: var(--op-surface); border: 1px solid var(--op-line-soft); color: var(--op-ink-2); }
-.op-card__test.is-done strong, .op-card__test strong { color: var(--op-ink); font-size: var(--op-fs-5); }
+.op-card__test { align-items: center; }
+.op-card__test.is-done strong, .op-card__test strong { margin: 0 2px; color: var(--op-ink-hi); font-family: var(--op-font-head); font-size: var(--op-fs-8); font-weight: 600; line-height: 1; vertical-align: -2px; }
+/* No dano e na cura, o que vem à direita é a fórmula: legenda. */
+.op-card__test.is-done > span:last-child { font-family: var(--op-font-mono); font-size: var(--op-fs-1); color: var(--op-ink-3); text-align: right; }
 .op-step__body.op-chatcard__btns { display: flex; flex-direction: column; gap: 6px; }
 .op-step__body > .op-targets + .op-step__btn { margin-top: 6px; }
 
@@ -161,10 +168,11 @@
 .op-dano-feito .op-apply { margin: 0; }
 
 /* Reações de defesa nos alvos do cartão de arma */
-.op-target__btn--reacao { display: inline-flex; align-items: center; gap: 4px; font-size: var(--op-fs-2); padding: 2px 7px; }
+/* A reação vai para uma linha própria, embaixo: o ::after vazio quebra a linha antes dela. */
+.op-target:has(.op-target__btn--reacao, .op-target__reacao)::after { content: ""; flex: 0 0 100%; order: 1; margin-top: -4px; }
+.op-target__btn--reacao { order: 2; display: inline-flex; align-items: center; gap: 4px; font-size: var(--op-fs-2); padding: 2px 7px; }
 .op-target__btn--reacao.is-locked { opacity: .45; cursor: not-allowed; }
-.op-target__reacao { margin-left: auto; padding: 1px 7px; border-radius: 999px; font-size: var(--op-fs-2); background: rgba(110, 160, 255, .16); color: #a9c6ff; white-space: nowrap; }
-.op-target { flex-wrap: wrap; }
+.op-target__reacao { order: 2; margin-left: auto; padding: 1px 7px; border-radius: 999px; font-size: var(--op-fs-2); background: rgba(110, 160, 255, .16); color: #a9c6ff; white-space: nowrap; }
 
 /* Presença Perturbadora */
 .op-presenca__regra { margin: 6px 0 8px; font-size: var(--op-fs-3); line-height: 1.4; color: var(--op-ink-2); }
@@ -173,3 +181,6 @@
 .op-colar .op-colar__corpo { display: flex; flex-direction: column; gap: 8px; }
 .op-colar .op-colar__dica { margin: 0; font-size: var(--op-fs-3); line-height: 1.45; color: var(--op-ink-3); }
 .op-colar textarea { width: 100%; min-height: 280px; font-family: ui-monospace, Consolas, monospace; font-size: var(--op-fs-3); resize: vertical; }
+
+/* Botão de condição do ritual no cartão. */
+.op-chatcard__btns button[data-op-cond] img { width: 18px; height: 18px; border: 0; vertical-align: middle; }

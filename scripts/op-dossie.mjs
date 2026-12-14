@@ -15,16 +15,21 @@ import { TableRulesApp } from './rules/table-rules-app.mjs';
 import { registerActorOverride } from './rules/actor-override.mjs';
 import { refreshActors } from './rules/refresh.mjs';
 import { registerImporterSettings, syncCompendiums } from './compendium/importer.mjs';
-import { registrarBotoesChat } from './dice/testes.mjs';
-import { registrarCustoParanormal } from './automation/conjurar.mjs';
+import { registrarBotoesChat, registrarConfigRolagem, rolarTeste, formulaTeste } from './dice/testes.mjs';
+import { iconeItem } from './compendium/icones.mjs';
+import { abrirSubirNivel } from './sheets/subir-nivel.mjs';
+import { registrarCustoParanormal, encerrarRituais } from './automation/conjurar.mjs';
+import { registrarRitualAtivo } from './automation/ritual-ativo.mjs';
 import { oferecerConversao, converterTudo } from './migration/sistema-antigo.mjs';
 import { registrarCondicoes, registrarCondicoesAutomaticas } from './automation/condicoes.mjs';
 import { registrarRegrasDeTurno } from './automation/opcionais.mjs';
+import { registrarTurno } from './automation/turno.mjs';
 import { registrarPoderes } from './automation/poderes.mjs';
-import { registrarConfigEfeitos, registrarEfeitos } from './fx/efeitos.mjs';
+import { registrarConfigEfeitos, registrarEfeitos, testarRitual, galeriaRituais } from './fx/efeitos.mjs';
+import { registrarAnimacoesInterface } from './fx/interface.mjs';
 import { registrarConfigSons } from './fx/sons.mjs';
 import { registrarConfigAlucinacoes, alucinar } from './fx/alucinacoes.mjs';
-import { repararImagens } from './sheets/imagem.mjs';
+import { repararImagens, registrarFoto } from './sheets/imagem.mjs';
 import { abrirCriacao } from './sheets/criacao.mjs';
 import { registrarConfigFaixa, registrarFaixa } from './fx/faixa-turnos.mjs';
 import { registrarConfigHud, registrarHud } from './fx/hud-combate.mjs';
@@ -87,11 +92,14 @@ Hooks.once('init', () => {
 	}
 
 	registerActorOverride();
+	registrarConfigRolagem();
 	registrarBotoesChat();
 	registrarCustoParanormal();
+	registrarRitualAtivo();
 	registrarCondicoes();
 	registrarCondicoesAutomaticas();
 	registrarRegrasDeTurno();
+	registrarTurno();
 	registrarPoderes();
 	registrarDescanso();
 	registrarDadoUso();
@@ -111,7 +119,9 @@ Hooks.once('init', () => {
 	registrarHud();
 	registrarConfigLuz();
 	registrarLuz();
+	registrarFoto();
 	registrarEfeitos();
+	registrarAnimacoesInterface();
 	game.system.api = {
 		regras: () => new TableRulesApp().render(true),
 		reimportarCompendios: () => syncCompendiums({ force: true }),
@@ -122,13 +132,34 @@ Hooks.once('init', () => {
 		novoAgente: (actor) => abrirCriacao(actor ?? null),
 		/** Teste: dispara uma alucinação na própria tela (sussurro, batimento, vulto, chat ou distorcao). */
 		alucinar: (tipo) => alucinar(tipo),
+		/** Teste: toca o efeito de um ritual no token selecionado e nos alvos marcados, só na sua tela e sem gastar nada. Forma: normal, discente ou verdadeiro. */
+		testarRitual: (nome, opcoes) => testarRitual(nome, opcoes),
+		/** Teste: um ritual de cada elemento em sequência, na forma pedida. */
+		galeriaRituais: (forma) => galeriaRituais(forma),
+		/** Mestre: pausa (true) ou retoma (false) as animações de ritual e de ataque para a mesa toda. */
+		pausarEfeitos: (pausar = true) => game.settings.set(SYSTEM_ID, 'efeitosPausados', !!pausar),
+		/** Mestre: encerra todos os rituais ativos; os efeitos saem das fichas e as marcas somem do mapa. */
+		encerrarRituais: () => encerrarRituais(),
 		/** Criar ameaça colando o texto da ficha. */
 		colarFicha: () => abrirColarFicha(),
 		/** Cartão da Presença Perturbadora de uma ameaça. */
 		presenca: (actor) => pedirPresenca(actor),
 		/** Lanternas: acende/apaga a luz de um item no token; Ofuscar com a lanterna tática. */
 		alternarLuz: (tokenDoc, item) => alternarLuz(tokenDoc, item),
-		ofuscar: (actor, tokenDoc) => ofuscar(actor, tokenDoc)
+		ofuscar: (actor, tokenDoc) => ofuscar(actor, tokenDoc),
+		/*
+		 * Para módulos: use estas funções em vez de importar arquivos de scripts/, que mudam de lugar.
+		 * No personagem também valem actor.rolarPericia(chave, { dt, event }), actor.dadosTeste(chave),
+		 * actor.aplicarDano(valor, tipo) e actor.curar(valor, recurso).
+		 */
+		/** Teste com a janela de ajustes (Shift pula): { actor, dados, bonus, titulo, dt, nota, event }. */
+		rolarTeste: (opcoes) => rolarTeste(opcoes),
+		/** Fórmula de um teste: formulaTeste(3, 5) dá "3d20kh + 5". */
+		formulaTeste: (dados, bonus = 0) => formulaTeste(dados, bonus),
+		/** Ícone padrão de um item pelo tipo, nome, subtipo e elemento. */
+		iconeItem: (tipo, nome, sub = '', elemento = '') => iconeItem(tipo, nome, sub, elemento),
+		/** Abre a janela de subir de NEX, nível ou patente do agente. */
+		subirNivel: (actor) => abrirSubirNivel(actor)
 	};
 	// Toda ameaça nova nasce com o padrão de token (não vinculado, hostil, PV só para o mestre).
 	Hooks.on('preCreateActor', (doc, data) => {

@@ -1,0 +1,424 @@
+/* ==========================================================================
+   Detalhes de dossiê (usa os tokens de op-ficha.css)
+   A ficha é um documento de arquivo: etiqueta de pasta, foto presa com clipe, campos de formulário,
+   linhas de impressão gasta. E o paranormal vaza pelas bordas conforme o NEX sobe.
+   Os desenhos ficam em assets/marcas e saem de tools/gerar-marcas.mjs. Nada aqui anima.
+   ========================================================================== */
+
+.op-dossie {
+	--op-linha-gasta: url("../assets/marcas/linha.svg");
+	--op-papel-foto: #d6cfc2;
+	--op-tarja: #060506;
+
+	/* Desenho das marcas: rachadura enquanto não há elemento; depois, o do elemento. */
+	--op-m-ponta: url("../assets/marcas/ponta-rachadura.svg");
+	--op-m-canto: url("../assets/marcas/canto-rachadura.svg");
+	--op-m-borda: url("../assets/marcas/borda-rachadura.svg");
+	--op-m-fundo: url("../assets/marcas/fundo-rachadura.svg");
+
+	/* Quanto já vazou (data-marcas na janela; 0 é o documento limpo): comprimento da marca na ponta
+	   e no meio das divisórias e força da marca de fundo. */
+	--op-ponta: 0px;
+	--op-meio: 0px;
+	--op-fundo-op: 0;
+}
+.op-dossie[data-elemento="conhecimento"] {
+	--op-m-ponta: url("../assets/marcas/ponta-conhecimento.svg");
+	--op-m-canto: url("../assets/marcas/canto-conhecimento.svg");
+	--op-m-borda: url("../assets/marcas/borda-conhecimento.svg");
+	--op-m-fundo: url("../assets/marcas/fundo-conhecimento.svg");
+	--op-fundo-x: -120px;   /* o diagrama tem o centro no meio da peça: recua para ele cair perto do canto */
+}
+.op-dossie[data-elemento="sangue"] {
+	--op-m-ponta: url("../assets/marcas/ponta-sangue.svg");
+	--op-m-canto: url("../assets/marcas/canto-sangue.svg");
+	--op-m-borda: url("../assets/marcas/borda-sangue.svg");
+	--op-m-fundo: url("../assets/marcas/fundo-sangue.svg");
+}
+.op-dossie[data-elemento="morte"] {
+	--op-m-ponta: url("../assets/marcas/ponta-morte.svg");
+	--op-m-canto: url("../assets/marcas/canto-morte.svg");
+	--op-m-borda: url("../assets/marcas/borda-morte.svg");
+	--op-m-fundo: url("../assets/marcas/fundo-morte.svg");
+}
+.op-dossie[data-elemento="energia"] {
+	--op-m-ponta: url("../assets/marcas/ponta-energia.svg");
+	--op-m-canto: url("../assets/marcas/canto-energia.svg");
+	--op-m-borda: url("../assets/marcas/borda-energia.svg");
+	--op-m-fundo: url("../assets/marcas/fundo-energia.svg");
+}
+.op-dossie[data-marcas="1"] { --op-ponta: 36px; --op-fundo-op: .07; }
+.op-dossie[data-marcas="2"] { --op-ponta: 76px; --op-meio: 54px; --op-fundo-op: .1; }
+.op-dossie[data-marcas="3"] { --op-ponta: 128px; --op-meio: 104px; --op-fundo-op: .13; }
+/* Medo não tem desenho próprio: é a rachadura, na cor de osso. Como é quase branco, o fundo fica mais ralo. */
+.op-dossie[data-elemento="medo"][data-marcas] { --op-fundo-op: .07; }
+
+/* --- etiqueta da pasta: a barra da janela -------------------------------- */
+
+.op-pasta {
+	flex: none; display: flex; align-items: center; gap: var(--op-space-3); margin-right: var(--op-space-2);
+	font-family: var(--op-font-mono); font-size: var(--op-fs-1); letter-spacing: .14em; text-transform: uppercase;
+	color: var(--op-ink-3); white-space: nowrap; pointer-events: none;
+}
+.op-pasta > span { position: relative; top: 2px; }   /* a letra de máquina fica alta na linha */
+.op-pasta b {
+	padding: 2px 7px 0; border: 1px solid color-mix(in srgb, var(--op-accent) 75%, transparent); border-radius: 2px;
+	font-weight: 700; letter-spacing: .2em; color: var(--op-accent-text); transform: rotate(-1.5deg);
+}
+.application.minimized .op-pasta { display: none; }
+@container op-app (max-width: 640px) { .op-pasta { display: none; } }
+.op-dossie:is(.op-threat, .op-item, .op-criacao) .window-header { container: op-barra / inline-size; }
+@container op-barra (max-width: 440px) { .op-pasta { display: none; } }
+
+/* --- camada das marcas: fica atrás de tudo, sem pegar clique -------------- */
+
+.op-dossie:is(.op-agent, .op-threat, .op-item) .window-content { position: relative; isolation: isolate; }
+.op-marcas { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.op-marcas i { position: absolute; display: block; }
+.op-marcas .op-marcas__coluna { display: none; }   /* só existe com a coluna lateral, mais abaixo */
+.op-marcas__pagina { inset: 0; }
+.op-marcas .op-m { display: none; background: var(--op-detalhe); }
+
+/* canto: o desenho mora no canto de baixo, à esquerda; os outros cantos são ele espelhado */
+.op-m--canto {
+	--lado: var(--op-canto, 180px);
+	left: 0; bottom: 0; width: var(--lado); height: var(--lado); opacity: .9;
+	-webkit-mask: var(--op-m-canto) left bottom / 180px 180px no-repeat, radial-gradient(circle at left bottom, #000 62%, transparent 100%);
+	-webkit-mask-composite: source-in;
+	mask: var(--op-m-canto) left bottom / 180px 180px no-repeat, radial-gradient(circle at left bottom, #000 62%, transparent 100%);
+	mask-composite: intersect;
+}
+.op-m--canto.op-m--dir { left: auto; right: 0; transform: scaleX(-1); }
+.op-m--canto.op-m--cima { bottom: auto; top: 0; transform: scaleY(-1); }
+.op-m--canto.op-m--dir.op-m--cima { transform: scale(-1); }
+/* borda: sobe junto de uma borda, acima da marca do canto */
+.op-m--borda {
+	left: 1px; bottom: 170px; width: 14px; height: 300px; opacity: .85;
+	-webkit-mask: var(--op-m-borda) left bottom / 14px 300px no-repeat, linear-gradient(0deg, transparent, #000 14%, #000 60%, transparent);
+	-webkit-mask-composite: source-in;
+	mask: var(--op-m-borda) left bottom / 14px 300px no-repeat, linear-gradient(0deg, transparent, #000 14%, #000 60%, transparent);
+	mask-composite: intersect;
+}
+.op-m--borda.op-m--dir { left: auto; right: 1px; transform: scaleX(-1); }
+/* fundo: marca grande e rala, por baixo do texto */
+.op-m--fundo {
+	left: var(--op-fundo-x, 0px); bottom: var(--op-fundo-x, 0px); width: 420px; height: 420px; opacity: var(--op-fundo-op);
+	-webkit-mask: var(--op-m-fundo) left bottom / 420px 420px no-repeat;
+	mask: var(--op-m-fundo) left bottom / 420px 420px no-repeat;
+}
+.op-m--fundo.op-m--dir { left: auto; right: var(--op-fundo-x, 0px); transform: scaleX(-1); }
+
+/* O que aparece em cada degrau: 1, só o pé da coluna; 2, os cantos, o fundo e a divisória; 3, tudo. */
+[data-marcas="1"] .op-marcas__coluna .op-m--fundo,
+[data-marcas="1"] .op-marcas__coluna .op-m--canto:not(.op-m--cima),
+[data-marcas="2"] :is(.op-m--canto, .op-m--fundo), [data-marcas="2"] .op-marcas__pagina .op-m--borda:not(.op-m--dir),
+[data-marcas="3"] .op-m { display: block; }
+[data-marcas="1"] .op-m--canto, [data-marcas="2"] .op-m--canto.op-m--cima { --op-canto: 88px; }
+[data-marcas="2"] .op-m--borda { height: 200px; bottom: 150px; }
+/* Na folha solta o texto rola até embaixo: a área de rolagem termina antes da marca que corre no pé. */
+.op-dossie:is([data-marcas="2"], [data-marcas="3"]) :is(.op-threat__scroll, .op-ibody) { margin-bottom: 14px; }
+
+@container op-app (min-width: 800px) {
+	/* Na coluna lateral o fundo do cabeçalho passa para a camada, para as marcas aparecerem por baixo dele. */
+	.op-agent:not(.is-topo) .op-marcas__coluna {
+		display: block; left: 0; top: 0; bottom: 0; width: 264px;
+		background: linear-gradient(180deg, rgba(179, 38, 30, .09), transparent 40%), var(--op-bg-deep);
+	}
+	.op-agent:not(.is-topo) .op-marcas__pagina { left: 264px; }
+	.op-dossie.op-agent:not(.is-topo) .op-head { background: none; }
+}
+
+/* --- marcas de escritório: sempre na margem, nunca debaixo de texto ------- */
+
+/* furo de fichário, com o anel de reforço colado em volta */
+.op-e--furo { left: 1px; top: 35%; width: 14px; height: 14px; border-radius: 50%; opacity: .82; background: radial-gradient(circle closest-side, #030203 0 42%, #cfc7b8 48% 94%, transparent 100%); }
+.op-e--furo + .op-e--furo { top: 65%; }
+.op-e--grampo { left: 5px; top: 9px; width: 15px; height: 3px; border-radius: 1px; background: linear-gradient(#d2cdc6, #77726c); box-shadow: 0 1px 1px rgba(0, 0, 0, .7); transform: rotate(-36deg); }
+/* Marca de xícara e digital: só no que sobra de altura no pé da coluna do agente.
+   A sobra é um item que estica até o fim da coluna e some quando não há espaço. */
+.op-sobra { display: none; }
+@container op-app (min-width: 800px) {
+	.op-dossie.op-agent:not(.is-topo) .op-head > .op-sobra {
+		display: block; position: relative; order: 9; flex: 1 1 0; min-height: 0; overflow: hidden;
+		margin: calc(var(--op-space-4) * -1);
+		container: op-sobra / size;
+	}
+	.op-sobra > i { display: none; position: absolute; }
+	.op-sobra__cafe {
+		left: -58px; bottom: -64px; width: 180px; height: 180px; background: #c2ad90; opacity: .13; transform: rotate(-20deg);
+		-webkit-mask: url("../assets/marcas/cafe.svg") center / contain no-repeat; mask: url("../assets/marcas/cafe.svg") center / contain no-repeat;
+	}
+	.op-sobra__digital {
+		right: 14px; bottom: -30px; width: 90px; height: 120px; background: var(--op-ink-2); opacity: .14; transform: rotate(17deg);
+		-webkit-mask: url("../assets/marcas/digital.svg") center / contain no-repeat; mask: url("../assets/marcas/digital.svg") center / contain no-repeat;
+	}
+}
+@container op-sobra (min-height: 56px) {
+	.op-sobra > i { display: block; }
+}
+
+/* --- seções: etiqueta datilografada sobre linha dupla gasta ---------------- */
+
+.op-dossie:is(.op-agent, .op-threat) .op-section__head {
+	position: relative; padding-bottom: 9px; margin-bottom: 4px; border-bottom: 0;
+	background: var(--op-linha-gasta) left bottom / 480px 6px repeat-x;
+}
+.op-dossie:is(.op-agent, .op-threat) .op-section__head h2, .op-dossie:is(.op-item, .op-criacao) .op-block__title > span {
+	display: inline-flex; align-items: center; gap: var(--op-space-2);
+	padding: 2px 9px 0 7px; border-left: 3px solid var(--op-detalhe);
+	background: var(--op-surface-2);
+	font-family: var(--op-font-mono); font-size: var(--op-fs-4); font-weight: 700; line-height: 1.5; letter-spacing: .14em;
+}
+/* a ponta da linha: é ali que a marca do NEX aparece primeiro */
+.op-dossie:is(.op-agent, .op-threat) .op-section__head::after {
+	content: ""; position: absolute; right: 0; bottom: -2px; width: var(--op-ponta); height: 10px;
+	background: var(--op-detalhe); pointer-events: none;
+	-webkit-mask: var(--op-m-ponta) right center / 128px 10px no-repeat, linear-gradient(270deg, #000 55%, transparent 100%);
+	-webkit-mask-composite: source-in;
+	mask: var(--op-m-ponta) right center / 128px 10px no-repeat, linear-gradient(270deg, #000 55%, transparent 100%);
+	mask-composite: intersect;
+}
+
+/* a partir do segundo degrau ela também aparece no meio da linha */
+.op-dossie:is(.op-agent, .op-threat) .op-section__head::before {
+	content: ""; position: absolute; left: 41%; bottom: -2px; width: var(--op-meio); height: 10px;
+	background: var(--op-detalhe); pointer-events: none; transform: scaleX(-1); opacity: .8;
+	-webkit-mask: var(--op-m-ponta) right center / 128px 10px no-repeat, linear-gradient(270deg, #000 50%, transparent 100%);
+	-webkit-mask-composite: source-in;
+	mask: var(--op-m-ponta) right center / 128px 10px no-repeat, linear-gradient(270deg, #000 50%, transparent 100%);
+	mask-composite: intersect;
+}
+
+/* anéis do círculo de ritual: 2º círculo, dois anéis */
+.op-aneis {
+	flex: none; width: 15px; height: 15px; border-radius: 50%; color: var(--op-ink-2);
+	background: radial-gradient(circle closest-side, transparent calc(100% - 1.3px), currentColor calc(100% - 1.3px) 100%, transparent 100%);
+}
+.op-aneis[data-n="2"] { background: radial-gradient(circle closest-side, transparent 38%, currentColor 38% 56%, transparent 56% calc(100% - 1.3px), currentColor calc(100% - 1.3px) 100%, transparent 100%); }
+.op-aneis[data-n="3"] { background: radial-gradient(circle closest-side, transparent 16%, currentColor 16% 32%, transparent 32% 50%, currentColor 50% 66%, transparent 66% calc(100% - 1.3px), currentColor calc(100% - 1.3px) 100%, transparent 100%); }
+.op-aneis[data-n="4"] { width: 17px; height: 17px; background: radial-gradient(circle closest-side, currentColor 12%, transparent 12% 27%, currentColor 27% 40%, transparent 40% 56%, currentColor 56% 69%, transparent 69% calc(100% - 1.3px), currentColor calc(100% - 1.3px) 100%, transparent 100%); }
+
+/* etiqueta de elemento na linha do ritual: faixa na margem e moldura do ícone na cor do elemento */
+.op-dossie:is(.op-agent, .op-threat) .op-row[class*="op-el--"] { box-shadow: inset 4px 0 0 var(--el, transparent); }
+.op-dossie:is(.op-agent, .op-threat) .op-row[class*="op-el--"] .op-row__img { border-color: color-mix(in srgb, var(--el, var(--op-line)) 65%, var(--op-line)); }
+
+/* lista vazia: nota de arquivista */
+.op-dossie:is(.op-agent, .op-threat) .op-empty { font-family: var(--op-font-mono); letter-spacing: .03em; }
+
+/* --- abas de pasta -------------------------------------------------------- */
+
+@container op-app (min-width: 700px) {
+	.op-dossie.op-agent .op-sheet-tabs {
+		align-items: flex-end; gap: 0; padding: 7px var(--op-space-4) 0; border-bottom: 0;
+		background: linear-gradient(var(--op-line), var(--op-line)) left bottom / 100% 1px no-repeat, var(--op-bg-deep);
+	}
+	.op-dossie.op-agent .op-sheet-tab {
+		--inclina: 8px;
+		z-index: 0; margin-right: -6px; padding: 6px 13px 5px;
+		background: var(--op-line);
+		clip-path: polygon(var(--inclina) 0, calc(100% - var(--inclina)) 0, 100% 100%, 0 100%);
+	}
+	/* o miolo da aba: a "borda" é o fundo do botão aparecendo em volta */
+	.op-dossie.op-agent .op-sheet-tab::before {
+		content: ""; position: absolute; inset: 1px 1.4px 1px; z-index: -1; background: var(--op-surface);
+		clip-path: polygon(var(--inclina) 0, calc(100% - var(--inclina)) 0, 100% 100%, 0 100%);
+		transition: background .15s var(--op-ease);
+	}
+	.op-dossie.op-agent .op-sheet-tab:hover::before { background: var(--op-surface-2); }
+	/* a marca de cima: fina em todas, cheia na aba aberta */
+	.op-dossie.op-agent .op-sheet-tab::after { left: var(--inclina); right: var(--inclina); top: 1px; bottom: auto; height: 2px; transform: none; opacity: 0; transition: opacity .15s var(--op-ease); }
+	.op-dossie.op-agent .op-sheet-tab:hover::after { transform: none; opacity: .45; }
+	.op-dossie.op-agent .op-sheet-tab.active { z-index: 1; padding-top: 9px; background: var(--op-line-strong); }
+	.op-dossie.op-agent .op-sheet-tab.active::before { inset: 1px 1.4px 0; background: var(--op-bg); }
+	.op-dossie.op-agent .op-sheet-tab.active::after { transform: none; opacity: 1; }
+	.op-dossie.op-agent .op-sheet-tab:focus-visible { outline: 0; }
+	.op-dossie.op-agent .op-sheet-tab:focus-visible::before { background: color-mix(in srgb, var(--op-focus) 26%, var(--op-surface)); }
+	.op-dossie.op-agent .op-sheet-tab:focus-visible::after { background: var(--op-focus); opacity: 1; }
+}
+/* As sete abas de pasta só cabem com ícone em janela bem larga: até lá, só o nome, nos dois formatos de cabeçalho. */
+@container op-app (min-width: 700px) and (max-width: 1099px) {
+	.op-dossie.op-agent .op-sheet-tab i { display: none; }
+	.op-dossie.op-agent .op-sheet-tab { padding-inline: 13px; }
+}
+
+/* --- retrato: foto presa com clipe ---------------------------------------- */
+
+.op-dossie:is(.op-agent, .op-threat) .op-portrait {
+	padding: 3px; overflow: visible; clip-path: none; border-radius: 1px;
+	background: var(--op-papel-foto);
+	box-shadow: 0 3px 9px rgba(0, 0, 0, .6);
+}
+.op-dossie:is(.op-agent, .op-threat) .op-portrait::before {
+	inset: auto; left: 9px; top: -13px; width: 17px; height: 38px; z-index: 2;
+	background: url("../assets/marcas/clipe.svg") center / contain no-repeat; clip-path: none;
+	transform: rotate(5deg); pointer-events: none;
+}
+/* fita adesiva segurando o canto da foto */
+.op-dossie:is(.op-agent, .op-threat) .op-portrait::after {
+	content: ""; position: absolute; right: -11px; bottom: -3px; width: 36px; height: 13px; z-index: 2; pointer-events: none;
+	background: linear-gradient(rgba(232, 218, 176, .42), rgba(206, 190, 148, .34)); box-shadow: 0 1px 2px rgba(0, 0, 0, .35);
+	clip-path: polygon(0 0, 4% 18%, 0 36%, 4% 54%, 0 72%, 4% 100%, 96% 100%, 100% 82%, 96% 64%, 100% 46%, 96% 28%, 100% 0);
+	transform: rotate(-37deg);
+}
+/* retrato de fundo transparente (ícone, ficha de token) continua sobre o escuro; o papel da foto fica só na moldura */
+.op-dossie:is(.op-agent, .op-threat) .op-portrait img { clip-path: none; background: var(--op-surface); }
+.op-dossie:is(.op-agent, .op-threat) .op-portrait:hover { background: var(--op-ink-hi); }
+.op-dossie:is(.op-agent, .op-threat) .op-portrait:focus-visible { background: var(--op-papel-foto); outline: 2px solid var(--op-focus); outline-offset: 3px; }
+
+/* carimbo de estado: atravessa a foto; a condição continua escrita logo abaixo, para quem lê por leitor de tela */
+.op-carimbo {
+	position: absolute; left: 50%; top: 52%; z-index: 3; pointer-events: none;
+	transform: translate(-50%, -50%) rotate(-13deg);
+	padding: 2px 7px 0; border: 2px solid var(--op-accent-text); border-radius: 3px;
+	background: color-mix(in srgb, var(--op-bg-deep) 80%, transparent);
+	box-shadow: inset 0 0 0 1px rgba(232, 102, 92, .35);
+	font-family: var(--op-font-head); font-size: var(--op-fs-6); font-weight: 600; line-height: 1.25; letter-spacing: .1em;
+	text-transform: uppercase; white-space: nowrap; color: var(--op-accent-text);
+}
+.op-carimbo--enlouquecendo, .op-carimbo--inconsciente { font-size: var(--op-fs-3); letter-spacing: .07em; }
+
+/* --- campos de formulário -------------------------------------------------- */
+
+/* atributos e defesas: uma grade de formulário, com as células coladas (a ameaça tem a grade dela, mais abaixo) */
+.op-dossie.op-agent .op-attrs__list { display: grid; grid-template-columns: repeat(5, 46px); gap: 0; border: 1px solid var(--op-line); }
+.op-dossie:is(.op-agent, .op-threat) .op-attr + .op-attr { border-left: 1px solid var(--op-line); }
+.op-dossie.op-agent .op-attr__roll { width: 100%; height: 46px; gap: 2px; }
+.op-dossie:is(.op-agent, .op-threat) .op-attr__roll::before { inset: 0; border: 0; border-radius: 0; background: transparent; transform: none; }
+.op-dossie:is(.op-agent, .op-threat) .op-attr__roll:hover::before { background: var(--op-surface-2); transform: none; }
+.op-dossie:is(.op-agent, .op-threat) .op-attr__roll:active::before { background: var(--op-line-soft); transform: none; }
+.op-dossie:is(.op-agent, .op-threat) .op-attr__roll:hover .op-attr__abv { color: var(--op-ink); }
+.op-dossie.op-agent .op-attr__input { width: 100%; border-width: 1px 0 0; border-radius: 0; }
+/* modo de edição: a célula fica só com a sigla em cima do campo */
+.op-dossie.op-agent.is-editing .op-attr__roll { height: 24px; }
+.op-dossie.op-agent .op-derived { display: grid; grid-template-columns: repeat(3, auto); gap: 0; border: 1px solid var(--op-line); }
+.op-dossie.op-agent .op-derived div { padding: 3px var(--op-space-3) 1px; }
+.op-dossie.op-agent .op-derived div + div { border-left: 1px solid var(--op-line); }
+
+/* barras: trilho reto, com régua de dez em dez por cento */
+.op-dossie:is(.op-agent, .op-threat) .op-bar__track { position: relative; border-radius: 1px; }
+.op-dossie:is(.op-agent, .op-threat) .op-bar__track span { border-radius: 0; }
+.op-dossie:is(.op-agent, .op-threat) .op-bar__track::after {
+	content: ""; position: absolute; inset: 0;
+	background: repeating-linear-gradient(90deg, transparent 0 calc(10% - 1px), var(--op-bg-deep) calc(10% - 1px) 10%);
+}
+
+@container op-app (min-width: 800px) {
+	.op-dossie.op-agent:not(.is-topo) .op-attrs__list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+	.op-dossie.op-agent:not(.is-topo) .op-head > .op-attrs { gap: 0; }
+	.op-dossie.op-agent:not(.is-topo) .op-derived { grid-template-columns: repeat(3, minmax(0, 1fr)); padding-top: 0; border-top: 0; }
+	/* classe, origem e trilha: linha de preencher, pontilhada, embaixo de cada resposta */
+	.op-dossie.op-agent:not(.is-topo) .op-select { background: radial-gradient(circle, var(--op-line-strong) .6px, transparent 1px) left bottom / 4px 2px repeat-x; }
+	/* linha pontilhada de formulário entre o rótulo e o valor */
+	.op-dossie.op-agent:not(.is-topo) .op-bars .op-chipstat > span,
+	.op-dossie.op-agent:not(.is-topo) .op-custom__nome { flex: 1; display: flex; align-items: baseline; gap: 6px; }
+	.op-dossie.op-agent:not(.is-topo) .op-bars .op-chipstat > span::after,
+	.op-dossie.op-agent:not(.is-topo) .op-custom__nome::after { content: ""; flex: 1; min-width: 12px; border-bottom: 1px dotted var(--op-line-strong); transform: translateY(-3px); }
+	.op-dossie.op-agent:not(.is-topo) .op-custom__nome { margin-right: 6px; }
+	.op-dossie.op-agent:not(.is-topo) .op-bars .op-chipstat { gap: 6px; }
+}
+
+/* --- acesso restrito: o que a permissão limitada não deixa ver -------------- */
+
+.op-restrito { flex: 1; min-height: 0; overflow: hidden; padding: var(--op-space-5); }
+.op-restrito__selo {
+	display: inline-block; margin: 0 0 var(--op-space-2); padding: 3px 12px 0;
+	border: 2px solid var(--op-accent-text); border-radius: 3px; transform: rotate(-2deg);
+	font-family: var(--op-font-head); font-size: var(--op-fs-8); font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--op-accent-text);
+}
+.op-restrito__texto { margin: 0 0 var(--op-space-4); font-family: var(--op-font-mono); font-size: var(--op-fs-4); color: var(--op-ink-3); }
+.op-restrito__tarjas { display: flex; flex-wrap: wrap; gap: 10px 8px; max-width: 620px; }
+.op-restrito__tarjas i { flex: none; height: 13px; width: 18%; background: var(--op-tarja); box-shadow: 0 0 0 1px rgba(255, 255, 255, .04); }
+.op-restrito__tarjas i:nth-child(3n) { width: 31%; }
+.op-restrito__tarjas i:nth-child(4n + 1) { width: 9%; }
+.op-restrito__tarjas i:nth-child(5n + 2) { width: 24%; }
+.op-restrito__tarjas i:nth-child(7n) { width: 42%; }
+.op-restrito__tarjas i:nth-child(11n) { width: 13%; }
+
+/* --- registro de ameaça ----------------------------------------------------- */
+
+.op-threat .op-threat__head { background: linear-gradient(180deg, color-mix(in srgb, var(--op-detalhe) 8%, transparent), transparent 70%); }
+.op-dossie.op-threat .op-ident__name { text-overflow: ellipsis; }
+.op-dossie.op-threat .op-portrait { width: 76px; height: 76px; }
+.op-dossie.op-threat .op-icon-btn:not(.is-on) { background: var(--op-bg-deep); }   /* a marca do canto passa por trás do lápis */
+
+/* foco do teclado: estes botões nascem sem contorno nenhum */
+.op-dossie:is(.op-threat, .op-item) .window-content :is(button, a, summary, [tabindex]):focus-visible { outline: 2px solid var(--op-focus); outline-offset: 2px; }
+.op-dossie.op-threat .op-attr__roll:focus-visible { outline-offset: -3px; }
+
+/* cabeçalho do formulário: vida, defesa e deslocamento numa linha só de campos colados */
+.op-dossie.op-threat .op-bars { gap: 0; border: 1px solid var(--op-line); }
+.op-dossie.op-threat .op-bars .op-bar { border: 0; border-radius: 0; background: none; }
+.op-dossie.op-threat .op-bars .op-chipstat { width: 112px; border: 0; border-left: 1px solid var(--op-line); border-radius: 0; }
+.op-dossie.op-threat .op-chipstat > span { font-family: var(--op-font-mono); letter-spacing: .04em; text-transform: uppercase; }
+
+/* testes, perícias e atributos: células coladas, com a linha de fora desenhada por cada uma */
+.op-dossie.op-threat .op-threat-tests { gap: 0; padding: 0 1px 1px 0; }
+.op-dossie.op-threat .op-threat-tests li { min-height: 52px; margin: 0 -1px -1px 0; border: 1px solid var(--op-line); border-radius: 0; background: none; }
+.op-dossie.op-threat .op-threat-tests li:hover { background: var(--op-surface); }
+.op-dossie.op-threat .op-attrs__list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border: 1px solid var(--op-line); }
+.op-dossie.op-threat .op-attr__roll { width: 100%; height: 48px; gap: 2px; }
+.op-dossie.op-threat .op-attr:has(.op-attr__input) .op-attr__roll { height: 24px; }
+.op-dossie.op-threat .op-attr { gap: 0; }
+.op-dossie.op-threat .op-attr__input { width: 100%; height: 26px; border-width: 1px 0 0; border-radius: 0; text-align: center; }
+
+/* ações, rituais e habilidades: nome com o teste embaixo, dano à direita, tudo numa linha de registro */
+.op-dossie.op-threat .op-list--protection .op-row__main { grid-template-columns: 30px minmax(0, 1fr) auto auto; gap: 0 var(--op-space-2); padding: 5px 6px; min-height: 40px; }
+.op-dossie.op-threat .op-row__img { grid-row: 1 / span 2; }
+.op-dossie.op-threat .op-row__name { grid-column: 2; grid-row: 1; }
+.op-dossie.op-threat .op-row__cols > .op-cell:first-child { grid-column: 2; grid-row: 2; }
+.op-dossie.op-threat .op-row__cols > .op-cell + .op-cell { grid-column: 3; grid-row: 1 / span 2; }
+.op-dossie.op-threat .op-row__main:has(.op-cell:first-child:empty) .op-row__name { grid-row: 1 / span 2; }
+.op-dossie.op-threat .op-cell:empty { display: none; }
+.op-dossie.op-threat .op-row__ctl { grid-column: 4; grid-row: 1 / span 2; }
+.op-dossie.op-threat .op-row__desc p:last-child { margin-bottom: 0; }
+
+/* --- etiqueta de evidência (ficha de item) ---------------------------------- */
+
+/* o cabeçalho é a etiqueta amarrada na prova: cantos cortados e o ilhó por onde passa o barbante */
+.op-dossie.op-item .op-ihead {
+	--corte: 15px;
+	position: relative; margin: var(--op-space-4) var(--op-space-5) 0; padding: var(--op-space-3) var(--op-space-4) var(--op-space-3) 46px; border: 0;
+	background: var(--op-line-strong);
+	clip-path: polygon(var(--corte) 0, 100% 0, 100% 100%, var(--corte) 100%, 0 calc(100% - var(--corte)), 0 var(--corte));
+}
+.op-dossie.op-item .op-ihead::before {
+	content: ""; position: absolute; inset: 1px; background: var(--op-surface);
+	clip-path: polygon(var(--corte) 0, 100% 0, 100% 100%, var(--corte) 100%, 0 calc(100% - var(--corte)), 0 var(--corte));
+}
+.op-dossie.op-item .op-ihead::after {
+	content: ""; position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; border-radius: 50%; transform: translateY(-50%); pointer-events: none;
+	background: radial-gradient(circle closest-side, var(--op-bg-deep) 0 46%, #9a7b45 50% 92%, transparent 100%);
+}
+.op-dossie.op-item .op-ihead > * { position: relative; }
+.op-dossie.op-item .op-ihead__img { border-radius: 1px; }
+.op-dossie.op-item .op-ihead__name { text-overflow: ellipsis; }
+
+/* títulos de bloco (item e criação): o mesmo rótulo datilografado das seções da ficha */
+.op-dossie:is(.op-item, .op-criacao) .op-block__title {
+	position: relative; padding-bottom: 9px; border-bottom: 0;
+	background: var(--op-linha-gasta) left bottom / 480px 6px repeat-x;
+}
+.op-dossie.op-item .op-block__title::after {
+	content: ""; position: absolute; right: 0; bottom: -2px; width: var(--op-ponta); height: 10px;
+	background: var(--op-detalhe); pointer-events: none;
+	-webkit-mask: var(--op-m-ponta) right center / 128px 10px no-repeat, linear-gradient(270deg, #000 55%, transparent 100%);
+	-webkit-mask-composite: source-in;
+	mask: var(--op-m-ponta) right center / 128px 10px no-repeat, linear-gradient(270deg, #000 55%, transparent 100%);
+	mask-composite: intersect;
+}
+
+/* --- formulário de admissão (assistente de criação): só o cabeçalho e as divisórias --- */
+
+.op-dossie.op-criacao .op-criacao__main h2 { margin-bottom: var(--op-space-3); padding-bottom: 10px; background: var(--op-linha-gasta) left bottom / 480px 6px repeat-x; }
+.op-dossie.op-subir .op-subir__jump { padding-bottom: 10px; background: var(--op-linha-gasta) left bottom / 480px 6px repeat-x; }
+
+/* --- chat: linha gasta e rótulo datilografado, sem marca nem carimbo --------- */
+
+.op-msg .op-step { padding-top: 13px; border-top: 0; background: var(--op-linha-gasta) left top / 480px 6px repeat-x; }
+.op-msg .op-step__label { font-weight: 700; color: var(--op-ink); }
+.op-msg .op-step__label small { font-weight: 400; }
+.op-msg .op-flavor {
+	width: fit-content; max-width: 100%; margin: 2px 0; padding: 3px 9px 1px 7px;
+	border-left: 3px solid var(--el, var(--op-accent)); background: var(--op-surface-2);
+	font-family: var(--op-font-mono); font-size: var(--op-fs-3); font-weight: 700; line-height: 1.35; letter-spacing: .08em;
+}

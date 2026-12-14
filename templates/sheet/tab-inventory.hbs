@@ -4,7 +4,7 @@
 			<div><p class="op-eyebrow">Patente</p><strong class="op-patent__name">{{inventory.patente}}</strong></div>
 			<label class="op-patent__pp">
 				<span>Prestígio</span>
-				<input type="number" name="system.patente.pp" value="{{inventory.prestige}}" min="0" aria-label="Pontos de prestígio" {{disabled (not editable)}}>
+				<input type="number" name="system.patente.pp" value="{{inventory.prestige}}" min="0" aria-label="Pontos de prestígio" {{disabled (not edit)}}>
 			</label>
 			{{#if inventory.credit}}<span class="op-chipstat"><span>Crédito</span><strong>{{inventory.credit}}</strong></span>{{/if}}
 		</div>
@@ -39,6 +39,6 @@
 			{{/opItemRow}}
 			{{/each}}
 		</ol>
-		{{else}}<p class="op-empty">Mochila vazia.</p>{{/if}}
+		{{else}}<p class="op-empty">Nada consta.</p>{{/if}}
 	</div>
 </section>

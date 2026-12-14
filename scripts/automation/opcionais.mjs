@@ -20,7 +20,7 @@ const nomeAtr = (k) => ATRIBUTOS[k]?.nome ?? '';
 
 /* --- mensagens ------------------------------------------------------------- */
 
-function cartao({ img = 'icons/svg/d20-grey.svg', eyebrow, titulo, texto, extra = '' }) {
+export function cartao({ img = 'icons/svg/d20-grey.svg', eyebrow, titulo, texto, extra = '' }) {
 	return `<div class="op-dossie op-chatcard op-regra">
 		<header class="op-chatcard__head"><img src="${img}" alt=""><div>${eyebrow ? `<p class="op-chatcard__eyebrow">${esc(eyebrow)}</p>` : ''}<h3>${esc(titulo)}</h3></div></header>
 		${texto ? `<div class="op-chatcard__text">${texto}</div>` : ''}${extra}</div>`;
@@ -34,20 +34,20 @@ export async function aviso(actor, { img, eyebrow, titulo, texto, flags = {} }) 
  * Cartão com um teste que o personagem precisa fazer (botão para o dono).
  * tipo: 'massivo' | 'lesao' | 'inspiracao'. O resultado vai na própria rolagem (flag respostaDe).
  */
-export async function cartaoTeste(actor, { tipo, img, eyebrow, titulo, texto, rotulo, pericia = null, atributo = null, dt = null, dado = null, extra = {} }) {
+export async function cartaoTeste(actor, { tipo, img, eyebrow, titulo, texto, rotulo, pericia = null, atributo = null, dt = null, dado = null, extra = {}, whisper = null }) {
 	return ChatMessage.create({
+		...(whisper ? { whisper } : {}),
 		speaker: ChatMessage.getSpeaker({ actor }),
 		content: cartao({ img, eyebrow, titulo, texto, extra: `<div class="op-chatcard__btns" data-op-pendente-area><button type="button" class="op-btn-roll" data-op-pendente><i class="fa-solid fa-dice-d20" aria-hidden="true"></i> ${esc(rotulo)}</button></div>` }),
 		flags: { [SYSTEM_ID]: { pendente: { tipo, actor: actor.uuid, pericia, atributo, dt, dado, ...extra } } }
 	});
 }
 
-/** Teste do agente (perícia ou atributo), com penalidades de condição e ferimentos. */
-async function testeDoAtor(actor, { pericia, atributo, dt, titulo, event, extraFlags }) {
+/** Teste do personagem (perícia ou atributo), com penalidades de condição e ferimentos. Serve a agente e ameaça. */
+export async function testeDoAtor(actor, { pericia, atributo, dt, titulo, event, extraFlags }) {
 	if (pericia) {
-		const c = actor.system.periciasCalc?.[pericia];
-		const pen = penalidadeDados(actor, { pericia });
-		return rolarTeste({ actor, dados: (c?.dados ?? 1) - pen.n, bonus: c?.total ?? 0, titulo, event, dt, nota: pen.nota, extraFlags });
+		const t = actor.dadosTeste(pericia);
+		return rolarTeste({ actor, dados: t?.dados ?? 1, bonus: t?.bonus ?? 0, titulo, event, dt, nota: t?.nota ?? '', extraFlags });
 	}
 	const valor = actor.system.atributos?.[atributo]?.valor ?? 0;
 	const pen = penalidadeDados(actor, { atributo });
@@ -98,6 +98,9 @@ const RESOLVER = {
 		return `Falhou. 1d6 = ${r.total}: <strong>${nomeAtr(k)} cai de ${v} para ${Math.max(v - 1, 0)}</strong> para sempre.`;
 	}
 };
+
+/** Outros módulos acrescentam o que fazer com o resultado de um cartão de teste (automation/turno.mjs). */
+export function registrarResolucao(tipo, fn) { RESOLVER[tipo] = fn; }
 
 /* --- turnos: morrendo, enlouquecendo, inspiração ---------------------------- */
 
@@ -242,7 +245,7 @@ function renderPendente(message, html) {
 					flags: { [SYSTEM_ID]: { respostaDe: message.id, inspiracao: ef.id, resultado: `${r.total}: ${ef.nome}` } } });
 				return;
 			}
-			const titulo = { massivo: 'Dano massivo (Fortitude)', lesao: 'Lesão (Vigor)' }[p.tipo] ?? 'Teste';
+			const titulo = p.titulo ?? { massivo: 'Dano massivo (Fortitude)', lesao: 'Lesão (Vigor)' }[p.tipo] ?? 'Teste';
 			const roll = await testeDoAtor(actor, { pericia: p.pericia, atributo: p.atributo, dt: p.dt, titulo, event: ev, extraFlags: { respostaDe: message.id } });
 			if (!roll) { btn.disabled = false; return; }
 			const ok = roll.total >= p.dt;

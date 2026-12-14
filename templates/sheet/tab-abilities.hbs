@@ -19,14 +19,17 @@
 		<ol class="op-list op-list--ability">
 			{{#each items}}
 			{{#> opItemRow this edit=../../edit}}
-			<span class="op-cell">{{activation}}</span>
+			<span class="op-cell">{{#if passive}}<span class="op-tag" data-tooltip="Sempre ativo: {{passive}}">Passivo</span> {{/if}}{{activation}}</span>
 			<span class="op-cell op-cell--strong">{{#if cost}}{{cost}}{{/if}}{{#if uses}}<small class="op-uses {{#if usesEmpty}}is-empty{{/if}}">{{uses}}</small>{{/if}}</span>
 			{{/opItemRow}}
 			{{/each}}
 		</ol>
-		{{else}}<p class="op-empty">Nada aqui ainda.</p>{{/if}}
+		{{else}}<p class="op-empty">Nada consta.</p>{{/if}}
 	</div>
 	{{else}}
-	<p class="op-empty op-empty--big">Nenhum poder ou habilidade. Arraste dos compêndios de poderes.</p>
+	<p class="op-empty op-empty--big">Nada consta. Arraste poderes e habilidades dos compêndios de poderes.</p>
 	{{/each}}
+	{{#if (and editable (not edit))}}
+	<p class="op-criar"><button type="button" class="op-add" data-action="criar" data-type="poder"><i class="fa-solid fa-plus" aria-hidden="true"></i> Criar poder</button></p>
+	{{/if}}
 </section>

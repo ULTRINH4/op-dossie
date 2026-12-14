@@ -91,7 +91,7 @@
 			<ul class="op-resist">
 				{{#each resistencias}}<li class="op-resist__item {{#if value}}has-value{{/if}}"><label>{{label}}</label><input type="number" min="0" name="system.resistencias.{{key}}" value="{{value}}" {{disabled (not ../edit)}}></li>{{/each}}
 			</ul>
-			{{else}}{{#unless (or imunidadesTxt vulnerabilidadesTxt)}}<p class="op-empty">Nenhuma. Use o modo de edição para adicionar.</p>{{/unless}}{{/if}}
+			{{else}}{{#unless (or imunidadesTxt vulnerabilidadesTxt)}}<p class="op-empty">Nada consta.{{#if editable}} Use o modo de edição para adicionar.{{/if}}</p>{{/unless}}{{/if}}
 			{{#if edit}}
 			<div class="op-fields op-fields--inline">
 				<label class="op-wide">Imunidades<select name="system.imunidades" multiple size="4">{{#each imunidadesOpts}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
@@ -112,7 +112,7 @@
 				{{#each acoes}}
 				{{#> opItemRow this edit=../edit}}<span class="op-cell"><span class="op-tag">{{execucao}}</span></span><span class="op-cell"></span>{{/opItemRow}}
 				{{/each}}
-				{{#unless (or ataques.length acoes.length)}}<li class="op-empty">Nenhuma ação.</li>{{/unless}}
+				{{#unless (or ataques.length acoes.length)}}<li class="op-empty">Nada consta.</li>{{/unless}}
 			</ol>
 		</section>
 
@@ -128,7 +128,7 @@
 		<section class="op-section">
 			<header class="op-section__head"><h2>Habilidades</h2>{{#if editable}}<button type="button" class="op-add" data-action="criar" data-type="poder" data-tooltip="Habilidade passiva (sem ação). Para algo que gasta ação, use + Ação."><i class="fa-solid fa-plus" aria-hidden="true"></i> Habilidade</button>{{/if}}</header>
 			<ol class="op-list op-list--protection">
-				{{#each habilidades}}{{#> opItemRow this edit=../edit}}<span class="op-cell"></span>{{/opItemRow}}{{else}}<li class="op-empty">Nenhuma.</li>{{/each}}
+				{{#each habilidades}}{{#> opItemRow this edit=../edit}}<span class="op-cell"></span>{{/opItemRow}}{{else}}<li class="op-empty">Nada consta.</li>{{/each}}
 			</ol>
 		</section>
 

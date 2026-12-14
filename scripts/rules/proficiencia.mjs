@@ -5,6 +5,8 @@
  * - Escudo conta como proteção pesada.
  * Sem dependência do Foundry: recebe dados simples, para poder ser testado com Node.
  */
+import { passivoDoPoder } from './poder-passivo.mjs';
+
 const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
 
 /** O que cada classe sabe usar além das armas simples (que todos sabem). */
@@ -16,14 +18,6 @@ export const PROF_CLASSE = {
 	sobrevivente: []
 };
 
-/** Poderes e habilidades de trilha que dão proficiência, pelo nome. */
-export const PROF_PODER = {
-	'armamento pesado': ['pesadas'],
-	'protecao pesada': ['protLeve', 'protPesada'],
-	'balistica avancada': ['taticasFogo'],
-	'ninja urbano': ['taticasCac', 'taticasDisparo'],
-	'mira de elite': ['fogoBalasLongas']
-};
 
 export const PENALIDADE_DADOS = 2;
 
@@ -31,12 +25,15 @@ export const PENALIDADE_DADOS = 2;
  * Proficiências de um personagem.
  * @param {object} o
  * @param {string} [o.classe]    chave da classe (combatente, especialista…)
- * @param {string[]} [o.poderes] nomes dos poderes e habilidades que ele tem
+ * @param {(string|{nome?: string, concede?: string[]})[]} [o.poderes] poderes e habilidades que ele tem
+ *   (o campo `concede` do item decide; só o nome vale para poderes sem o campo preenchido)
  * @returns {Set<string>}
  */
 export function proficiencias({ classe = '', poderes = [] } = {}) {
 	const p = new Set(PROF_CLASSE[classe] ?? []);
-	for (const nome of poderes) for (const k of PROF_PODER[norm(nome)] ?? []) p.add(k);
+	for (const poder of poderes) {
+		for (const k of passivoDoPoder(typeof poder === 'string' ? { nome: poder } : poder).concede) p.add(k);
+	}
 	return p;
 }
 

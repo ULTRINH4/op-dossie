@@ -6,7 +6,9 @@
  */
 import { SYSTEM_ID, ATRIBUTOS, PERICIAS, PATENTES, PATENTE_CLASSE, indicePatente } from '../config.mjs';
 import { DATA, classAvailable, trilhaAvailable } from '../rules/table-rules.mjs';
+import { itensDosCompendios } from '../compendium/mundo.mjs';
 import { PERICIAS_NOVA_CLASSE, TREINAMENTO_ESPECIAL } from '../rules/opcionais-dados.mjs';
+import { porEtiqueta } from './documento.mjs';
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -103,6 +105,12 @@ export class SubirNivel extends HandlebarsApplicationMixin(ApplicationV2) {
 	}
 
 	get title() { return `Subir de nível: ${this.#actor.name}`; }
+
+	async _renderFrame(options) {
+		const frame = await super._renderFrame(options);
+		porEtiqueta(frame, { texto: 'Dossiê', id: this.#actor.id });
+		return frame;
+	}
 
 	/** Máximos de PV/PE/SAN/PD depois do passo, sem gravar nada. */
 	#recursosDepois(passo) {
@@ -245,7 +253,7 @@ export class SubirNivel extends HandlebarsApplicationMixin(ApplicationV2) {
 		}
 
 		const itens = [];
-		const pacote = async (nome) => (await game.packs.get(`${SYSTEM_ID}.${nome}`)?.getDocuments()) ?? [];
+		const pacote = (nome) => itensDosCompendios(nome, nome === 'trilhas' ? (d) => `${d.system.classe}:${d.system.chave}` : undefined);
 		if (esc.classe) {
 			const nova = (await pacote('classes')).find(d => d.system.chave === esc.classe);
 			if (nova) {

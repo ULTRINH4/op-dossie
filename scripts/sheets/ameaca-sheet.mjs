@@ -4,6 +4,8 @@
 import { trocarImagem } from './imagem.mjs';
 import { SYSTEM_ID, ATRIBUTOS, ELEMENTOS, TIPOS_DANO, EXECUCAO } from '../config.mjs';
 import { conjurarRitual } from '../automation/conjurar.mjs';
+import { marcasDaAmeaca } from '../rules/ficha-visual.mjs';
+import { porMarcas, porEtiqueta } from './documento.mjs';
 
 const TAMANHOS = { minusculo: 'Minúsculo', pequeno: 'Pequeno', medio: 'Médio', grande: 'Grande', enorme: 'Enorme', colossal: 'Colossal' };
 
@@ -56,6 +58,18 @@ export class AmeacaSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	#editando = false;
 	#abertos = new Set();
 	get title() { return this.document.name; }
+
+	async _renderFrame(options) {
+		const frame = await super._renderFrame(options);
+		porEtiqueta(frame, { texto: 'Registro', id: this.document.id });
+		return frame;
+	}
+
+	_onRender(context, options) {
+		super._onRender(context, options);
+		const { tipo, elemento } = this.document.system;
+		porMarcas(this.element, marcasDaAmeaca({ tipo, elemento, limitado: this.document.limited }));
+	}
 
 	async _prepareContext(options) {
 		const ctx = await super._prepareContext(options);
@@ -118,7 +132,7 @@ export class AmeacaSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 	static #rolarAtributo(event, target) { this.document.rolarAtributo(target.closest('[data-key]').dataset.key, { event }); }
 	static #usar(event, target) { this.#item(target)?.usar({ event }); }
-	static #conjurar(event, target) { const i = this.#item(target); if (i) conjurarRitual(this.document, i); }
+	static #conjurar(event, target) { const i = this.#item(target); if (i) conjurarRitual(this.document, i, { event }); }
 	static #abrir(event, target) { this.#item(target)?.sheet.render(true); }
 	static async #remover(event, target) { const i = this.#item(target); if (i) await i.deleteDialog(); }
 	static #expandir(event, target) { const id = target.closest('[data-item-id]')?.dataset.itemId; this.#abertos.has(id) ? this.#abertos.delete(id) : this.#abertos.add(id); this.render(); }

@@ -4,6 +4,12 @@
    As cores dos elementos ficam só para marcar coisas do Outro Lado.
    ========================================================================== */
 
+/* Fontes do sistema: vêm junto, sem rede. Créditos e licenças em assets/tipografia. */
+@font-face { font-family: "Barlow Condensed"; font-weight: 500; font-style: normal; font-display: swap; src: url("../assets/tipografia/barlow-condensed-500.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 600; font-style: normal; font-display: swap; src: url("../assets/tipografia/barlow-condensed-600.woff2") format("woff2"); }
+@font-face { font-family: "Courier Prime"; font-weight: 400; font-style: normal; font-display: swap; src: url("../assets/tipografia/courier-prime-400.woff2") format("woff2"); }
+@font-face { font-family: "Courier Prime"; font-weight: 700; font-style: normal; font-display: swap; src: url("../assets/tipografia/courier-prime-700.woff2") format("woff2"); }
+
 .op-dossie {
 	--op-bg: #121012;
 	--op-bg-deep: #0d0b0c;
@@ -45,8 +51,8 @@
 	--op-space-5: 24px;
 
 	/* Escala de texto: todo font-size do sistema usa um destes passos. */
-	--op-fs-1: .68rem;   /* rótulo mínimo (maiúsculas, mono) */
-	--op-fs-2: .74rem;
+	--op-fs-1: .74rem;   /* rótulo mínimo (maiúsculas, mono) */
+	--op-fs-2: .78rem;
 	--op-fs-3: .8rem;
 	--op-fs-4: .86rem;   /* texto de apoio */
 	--op-fs-5: .92rem;   /* texto de linha */
@@ -57,16 +63,27 @@
 	--op-fs-10: 1.9rem;  /* números de destaque */
 	--op-fs-11: 2.2rem;
 
-	--op-font-head: "Modesto Condensed", "Signika", sans-serif;
+	--op-font-head: "Barlow Condensed", "Signika", sans-serif;   /* títulos e números */
 	--op-font-body: "Signika", system-ui, sans-serif;
-	--op-font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+	--op-font-mono: "Courier Prime", ui-monospace, "Cascadia Mono", Consolas, monospace;   /* rótulos e carimbos */
 	--op-ease: cubic-bezier(.2, .7, .2, 1);
+
+	/* Cor dos detalhes (aba ativa, marca de perícia treinada, brilho do cabeçalho): o vermelho de carimbo,
+	   ou a cor do elemento quando o agente tem afinidade. O carimbo do NEX fica sempre vermelho. */
+	--op-detalhe: var(--op-accent);
+	/* Grão de papel: ruído bem leve, desenhado em SVG (nenhuma imagem de fora). */
+	--op-grao: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 .07 0 0 0 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
 }
+.op-dossie[data-elemento="sangue"] { --op-detalhe: var(--op-el-sangue); }
+.op-dossie[data-elemento="morte"] { --op-detalhe: var(--op-el-morte-text); }
+.op-dossie[data-elemento="conhecimento"] { --op-detalhe: var(--op-el-conhecimento); }
+.op-dossie[data-elemento="energia"] { --op-detalhe: var(--op-el-energia); }
+.op-dossie[data-elemento="medo"] { --op-detalhe: var(--op-el-medo); }
 
 /* --- janela -------------------------------------------------------------- */
 
 .op-dossie.application {
-	background: var(--op-bg);
+	background: var(--op-bg) var(--op-grao);
 	color: var(--op-ink);
 	font-family: var(--op-font-body);
 	border: 1px solid var(--op-line);

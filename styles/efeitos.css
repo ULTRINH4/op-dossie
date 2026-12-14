@@ -48,6 +48,9 @@ body.op-fx-reduzido #op-san-veu, body.op-fx-reduzido #board { animation: none; }
 /* --- Sons da mesa --------------------------------------------------------- */
 .op-sons .window-content { padding: 0; overflow-y: auto; overscroll-behavior: contain; background: var(--op-bg); color: var(--op-ink); }
 .op-sons__body { display: flex; flex-direction: column; min-height: 100%; }
+.op-sons__pausa { display: flex; align-items: flex-start; gap: 10px; margin: 14px 18px 0; padding: 10px 12px; border: 1px solid var(--op-line, rgba(255,255,255,.14)); border-radius: 8px; cursor: pointer; }
+.op-sons__pausa input { margin-top: 3px; }
+.op-sons__pausa small { display: block; margin-top: 2px; color: var(--op-ink-3); font-size: var(--op-fs-3); line-height: 1.4; }
 .op-sons__intro { margin: 0; padding: 14px 18px 4px; font-size: var(--op-fs-3); line-height: 1.45; color: var(--op-ink-3); }
 .op-sons__grupo { padding: 10px 18px 4px; }
 .op-sons__grupo h3 { margin: 0 0 6px; padding: 0; border: 0; font-family: var(--op-font-mono); font-size: var(--op-fs-1); font-weight: 400; letter-spacing: .08em; text-transform: uppercase; color: var(--op-ink-2); }
@@ -90,6 +93,25 @@ body.op-fx-reduzido #op-san-veu, body.op-fx-reduzido #board { animation: none; }
 	100% { opacity: 0; transform: translateX(-2px) scaleY(.2); }
 }
 
+/* ritual de Medo pesado (4º círculo ou forma verdadeira): a tela escurece e estremece por um instante */
+body.op-medo #op-san-veu {
+	transition: none;
+	background: radial-gradient(ellipse at center, rgba(4, 3, 6, .1) 20%, rgba(4, 3, 6, .6) 70%, rgba(0, 0, 0, .9) 100%);
+	animation: op-medo-veu .95s ease-out forwards;
+}
+body.op-medo #board { animation: op-medo-tela .95s ease-out; }
+@keyframes op-medo-veu { 0% { opacity: 0; } 18% { opacity: 1; } 55% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes op-medo-tela {
+	0% { filter: none; transform: translate(0, 0); }
+	15% { filter: saturate(.15) contrast(1.35) brightness(.7); transform: translate(-4px, 2px); }
+	30% { filter: saturate(.1) contrast(1.5) brightness(.6); transform: translate(3px, -2px); }
+	45% { filter: saturate(.2) contrast(1.3) brightness(.75); transform: translate(-2px, 1px); }
+	100% { filter: none; transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+	body.op-medo #board { animation: none !important; }
+}
+
 /* falha de tela: mapa treme e separa as cores por um instante */
 body.op-falha #board { animation: op-falha-tela .12s steps(2) infinite !important; }
 body.op-falha #op-san-veu { background-color: rgba(120, 0, 30, .18); }
@@ -113,3 +135,65 @@ body.op-falha.op-falha--leve #board { animation: none !important; filter: satura
 .op-boas-vindas .op-bv__selo { width: 150px; height: auto; opacity: 1; border: 0; background: transparent; }
 .op-boas-vindas .op-bv__avisos p { margin: 0 0 8px; font-size: var(--op-fs-5); line-height: 1.35; }
 .op-boas-vindas .op-bv__creditos { grid-column: 1 / -1; margin: 4px 0 0; font-size: var(--op-fs-3); line-height: 1.45; color: var(--op-ink-3); }
+
+/* ==========================================================================
+   Animações de interface (scripts/fx/interface.mjs põe as classes; só no nível completo)
+   ========================================================================== */
+
+/* cartão novo no chat: entra subindo e a borda acende na cor do elemento */
+.op-chatcard--entra { animation: op-card-entra .3s var(--op-ease, ease-out) both; }
+.op-chatcard--entra[class*="op-el--"] { animation: op-card-entra .3s var(--op-ease, ease-out) both, op-card-acende .9s ease-out both; }
+/* o sigilo do ritual se desenha em volta, como no mapa */
+.op-chatcard--entra[class*="op-el--"] .op-chatcard__head img { animation: op-sigilo-desenha .7s ease-out both; }
+@keyframes op-card-entra { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes op-card-acende {
+	0% { box-shadow: 0 0 0 0 transparent; }
+	35% { box-shadow: 0 0 0 1px var(--el), 0 0 18px color-mix(in srgb, var(--el) 55%, transparent); }
+	100% { box-shadow: 0 0 0 0 transparent; }
+}
+@property --op-giro { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+@keyframes op-sigilo-desenha {
+	0% { --op-giro: 0deg; filter: drop-shadow(0 0 0 transparent); }
+	70% { --op-giro: 360deg; filter: drop-shadow(0 0 7px var(--el)); }
+	100% { --op-giro: 360deg; filter: drop-shadow(0 0 0 transparent); }
+}
+.op-chatcard--entra[class*="op-el--"] .op-chatcard__head img {
+	-webkit-mask-image: conic-gradient(from -90deg, #000 var(--op-giro), transparent var(--op-giro));
+	mask-image: conic-gradient(from -90deg, #000 var(--op-giro), transparent var(--op-giro));
+}
+
+/* resultado que acabou de sair: aparece com um salto; falha treme, crítico doura o cartão */
+.op-card__test.is-novo { animation: op-res-surge .28s var(--op-ease, ease-out) both; }
+.op-card__test.is-fail.is-novo { animation: op-res-surge .28s var(--op-ease, ease-out) both, op-res-treme .3s .12s linear both; }
+.op-chatcard--critico { animation: op-card-critico .9s ease-out both; }
+@keyframes op-res-surge { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes op-res-treme { 0%, 100% { translate: 0; } 25% { translate: -3px 0; } 50% { translate: 3px 0; } 75% { translate: -2px 0; } }
+@keyframes op-card-critico {
+	0% { box-shadow: 0 0 0 0 transparent; }
+	25% { box-shadow: 0 0 0 2px #f0c24b, 0 0 22px rgba(240, 194, 75, .7); }
+	100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+/* barra de recurso mudou: pisca ao perder (vermelho) e ao ganhar (claro) */
+.op-bar.is-perda .op-bar__track, .op-hud__bar.is-perda .op-hud__bar-trilho { animation: op-bar-perda .6s ease-out; }
+.op-bar.is-ganho .op-bar__track, .op-hud__bar.is-ganho .op-hud__bar-trilho { animation: op-bar-ganho .6s ease-out; }
+@keyframes op-bar-perda { 0% { box-shadow: 0 0 0 2px rgba(255, 90, 79, .85); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@keyframes op-bar-ganho { 0% { box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+/* rituais na ficha e no HUD: o sigilo cresce e acende ao passar o mouse; a linha pisca ao conjurar */
+body.op-anima .op-row[class*="op-el--"] .op-row__img img,
+body.op-anima .op-hud__item[class*="op-el--"] img { transition: transform .15s var(--op-ease, ease-out), filter .15s var(--op-ease, ease-out); }
+body.op-anima .op-row[class*="op-el--"]:hover .op-row__img img,
+body.op-anima .op-hud__item[class*="op-el--"]:hover img { transform: scale(1.1); filter: drop-shadow(0 0 5px var(--el)); }
+.op-row[class*="op-el--"]:hover { background: color-mix(in srgb, var(--el) 10%, var(--op-surface)); }
+.op-row.op-conjurou, .op-hud__item.op-conjurou { animation: op-conjurou .9s ease-out; }
+@keyframes op-conjurou {
+	0% { background-color: color-mix(in srgb, var(--el, var(--op-accent)) 45%, transparent); box-shadow: inset 0 0 0 1px var(--el, var(--op-accent)), 0 0 14px color-mix(in srgb, var(--el, var(--op-accent)) 50%, transparent); }
+	100% { background-color: transparent; box-shadow: inset 0 0 0 0 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.op-chatcard--entra, .op-chatcard--entra .op-chatcard__head img, .op-card__test.is-novo, .op-chatcard--critico,
+	.op-bar .op-bar__track, .op-hud__bar .op-hud__bar-trilho, .op-conjurou { animation: none !important; }
+	.op-chatcard--entra .op-chatcard__head img { -webkit-mask-image: none; mask-image: none; }
+}

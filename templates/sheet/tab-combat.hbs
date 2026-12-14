@@ -16,7 +16,7 @@
 			{{/opItemRow}}
 			{{/each}}
 		</ol>
-		{{else}}<p class="op-empty">Nenhuma arma. Arraste uma do compêndio Armas.</p>{{/if}}
+		{{else}}<p class="op-empty">Nada consta. Arraste uma arma do compêndio Armas.</p>{{/if}}
 	</div>
 
 	<div class="op-section">
@@ -32,7 +32,7 @@
 			{{/opItemRow}}
 			{{/each}}
 		</ol>
-		{{else}}<p class="op-empty">Nenhuma proteção.</p>{{/if}}
+		{{else}}<p class="op-empty">Nada consta.</p>{{/if}}
 	</div>
 
 	<div class="op-section">
@@ -41,7 +41,7 @@
 			{{#each resistances}}
 			<li class="op-resist__item {{#if paranormal}}is-paranormal{{/if}} {{#if value}}has-value{{/if}}">
 				<label for="op-res-{{../actor.id}}-{{key}}">{{label}}</label>
-				<input id="op-res-{{../actor.id}}-{{key}}" type="number" min="0" value="{{value}}" name="system.resistencias.{{key}}" {{disabled (not ../editable)}}>
+				<input id="op-res-{{../actor.id}}-{{key}}" type="number" min="0" value="{{value}}" name="system.resistencias.{{key}}" {{disabled (not ../edit)}}>
 			</li>
 			{{/each}}
 		</ul>

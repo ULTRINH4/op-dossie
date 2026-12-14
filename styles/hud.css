@@ -56,7 +56,8 @@
 .op-hud__bar-v { font-family: var(--op-font-head); font-size: var(--op-fs-5); line-height: 1; min-width: 44px; text-align: right; }
 .op-hud__bar-v small { font-size: var(--op-fs-2); color: var(--op-ink-3); }
 .op-hud__conds { display: flex; gap: 3px; margin-top: 2px; }
-.op-hud__conds img { width: 16px; height: 16px; border: 0; filter: invert(.85); opacity: .85; }
+/* Os ícones de condição do Foundry já são brancos: sem inverter, senão somem no fundo escuro. */
+.op-hud__conds img { width: 18px; height: 18px; border: 0; opacity: .9; }
 
 /* ações do turno */
 .op-hud__acoes { display: grid; gap: 4px; align-content: center; flex: none; }
@@ -102,7 +103,7 @@
 .op-hud__anel-1 { stroke: var(--op-focus); }
 .op-hud__anel-2 { stroke: var(--op-accent); stroke-width: 4; }
 .op-hud__passos-txt { display: grid; gap: 2px; }
-.op-hud__passos-txt strong { font-family: var(--op-font-head); font-size: var(--op-fs-8); font-weight: 400; line-height: 1; }
+.op-hud__passos-txt strong { font-family: var(--op-font-head); font-size: var(--op-fs-8); font-weight: 400; line-height: 1; white-space: nowrap; }
 .op-hud__passos-txt strong small { font-size: var(--op-fs-3); color: var(--op-ink-3); }
 .op-hud__passos-txt span { font-size: var(--op-fs-1); color: var(--op-ink-3); }
 .op-hud__passos.is-dobro .op-hud__passos-txt span { color: var(--op-warn); }
@@ -188,7 +189,38 @@
 .op-hud__item.is-bloqueado { opacity: .42; filter: grayscale(.7); cursor: not-allowed; }
 .op-hud__item.is-bloqueado:hover { transform: none; }
 
-/* --- lanternas: botão na ficha e no HUD do token ------------------------- */
+/* condições além das 8 que cabem */
+.op-hud__conds-mais { align-self: center; font-family: var(--op-font-mono); font-size: var(--op-fs-1); color: var(--op-ink-3); cursor: help; }
+
+/* --- lanternas: botão na barra, na ficha e no HUD do token ---------------- */
+.op-hud { --op-luz: #ffd36b; }
+.op-hud__luz { display: grid; gap: 4px; align-content: center; flex: none; max-width: 150px; }
+.op-hud__luz .op-hud__pip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.op-hud__luz-mais { margin-left: auto; color: var(--op-ink-3) !important; }
+.op-hud__luz-btn.is-acesa { border-color: var(--op-luz); background: rgba(255, 211, 107, .1); }
+.op-hud__luz-btn.is-acesa i { color: var(--op-luz); filter: drop-shadow(0 0 4px rgba(255, 211, 107, .7)); }
+.op-hud__ofuscar i { color: var(--op-luz); }
+.op-hud__ofuscar.is-travado { opacity: .42; filter: grayscale(.7); cursor: not-allowed; }
+.op-hud__ofuscar.is-travado:hover { transform: none; }
+.op-hud__item.is-acesa { border-color: var(--op-luz); box-shadow: inset 3px 0 0 var(--op-luz); }
+.op-hud__item.is-acesa .op-hud__canto { color: var(--op-luz); }
+
 .op-row__ctl button.op-luz-btn.is-on { color: #ffd36b; text-shadow: 0 0 6px rgba(255, 211, 107, .6); }
 .op-row__ctl button.op-luz-btn:disabled { opacity: .4; cursor: not-allowed; }
+.op-row__ctl button.op-luz-btn.is-travado,
+#token-hud .op-luz-hud.is-travado { opacity: .4; cursor: not-allowed; }
 #token-hud .op-luz-hud.active i { color: #ffd36b; filter: drop-shadow(0 0 4px rgba(255, 211, 107, .7)); }
+
+/* --- vão estreito ---------------------------------------------------------
+   Em notebook, ou com o chat aberto, a barra numa linha só não cabe no vão e passava por cima do chat.
+   Abaixo de 1000px de vão ela vira um bloco de duas linhas: ficha, ações e movimento; depois luz e categorias. */
+.op-hud { container: op-hud / inline-size; }
+@container op-hud (max-width: 1000px) {
+	.op-hud__barra { flex-wrap: wrap; width: min(100%, 580px); overflow: hidden; }
+	.op-hud__barra > * { margin-left: -1px; }   /* a divisória do primeiro de cada linha fica para fora */
+	.op-hud__barra::before { content: ""; order: 2; flex: 0 0 100%; height: 0; border-top: 1px solid var(--op-line-soft); }
+	.op-hud__ficha, .op-hud__acoes, .op-hud__passos { order: 1; }
+	.op-hud__luz, .op-hud__cats { order: 3; }
+	.op-hud__passos { flex: 0 0 auto; }
+	.op-hud__cats { flex: 1 1 auto; justify-content: center; }
+}

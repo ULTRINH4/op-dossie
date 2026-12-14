@@ -5,12 +5,17 @@ const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-
 
 /** Alvos que o usuário marcou agora, com o necessário para o cartão. */
 export function alvosAtuais() {
-	return [...(game.user.targets ?? [])].map(t => ({
+	return [...(game.user.targets ?? [])].map(alvoDoToken);
+}
+
+/** Um token no formato que os cartões guardam. */
+export function alvoDoToken(t) {
+	return {
 		uuid: t.document.uuid,
 		nome: t.name,
 		img: t.document.texture?.src ?? t.actor?.img ?? 'icons/svg/mystery-man.svg',
 		defesa: t.actor?.system?.defesaTotal ?? t.actor?.system?.defesa ?? null
-	}));
+	};
 }
 
 /** Ator de um alvo salvo no cartão (token pode ter sido apagado). */

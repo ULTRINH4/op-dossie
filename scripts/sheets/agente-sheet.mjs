@@ -1,7 +1,7 @@
 /**
  * Ficha de agente.
  */
-import { trocarImagem } from './imagem.mjs';
+import { trocarFoto, escolherFoto, fotoDoAgente } from './imagem.mjs';
 import { abrirCriacao } from './criacao.mjs';
 import { abrirSubirNivel } from './subir-nivel.mjs';
 import { interessesDe, adicionarInteresse, removerInteresse, fazerFolga, encerrarFolga } from '../automation/folga.mjs';
@@ -14,21 +14,26 @@ import { CONDICOES, CONDICAO, resumoCondicao, condicoesAtivas } from '../automat
 import { resumoMunicao, recarregar, usaMunicao } from '../automation/municao.mjs';
 import { usaDadoUso, rotuloDado, dadoAtual, rolarDadoUso } from '../automation/dado-uso.mjs';
 import { LIMITES } from '../automation/poderes.mjs';
+import { resumoDoPassivo, ALVOS_BONUS } from '../rules/poder-passivo.mjs';
+import { condicoesNoTopo, tamanhoQueCabe, marcasDaFicha, carimboDeEstado, reguaDeProgressao } from '../rules/ficha-visual.mjs';
+import { porMarcas, porEtiqueta } from './documento.mjs';
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 const TPL = `systems/${SYSTEM_ID}/templates/sheet`;
 const GRAU_SEQ = [0, 5, 10, 15];
+const ALVOS_PASSIVO = { ...ALVOS_BONUS, ...Object.fromEntries(Object.entries(PERICIAS).map(([k, p]) => [k, p.nome])) };
 const UNICOS = ['classe', 'origem', 'trilha'];
 
 export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static DEFAULT_OPTIONS = {
 		classes: ['op-dossie', 'op-agent', 'theme-dark'],
-		position: { width: 820, height: 880 },
+		position: { width: 1000, height: 820 },
 		window: { resizable: true },
 		form: { submitOnChange: true },
 		actions: {
-			trocarImagem,
+			trocarFoto,
+			escolherFoto,
 			assistente: AgenteSheet.#assistente,
 			subirNivel: AgenteSheet.#subirNivel,
 			interesseAdd: AgenteSheet.#interesseAdd,
@@ -79,10 +84,25 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		{ id: 'effects', label: 'Efeitos', icon: 'fa-solid fa-wand-sparkles' }
 	];
 
+	/** A janela abre num tamanho que cabe na tela (notebook de 1366×768 incluído). */
+	_initializeApplicationOptions(options) {
+		const o = super._initializeApplicationOptions(options);
+		const cabe = tamanhoQueCabe(o.position, { largura: window.innerWidth, altura: window.innerHeight });
+		Object.assign(o.position, cabe);
+		return o;
+	}
+
 	#editando = false;
 	#abertos = new Set();
 
 	get title() { return this.document.name; }
+
+	/** A barra da janela é a etiqueta da pasta: classificação e número de arquivo. É enfeite, não muda o título. */
+	async _renderFrame(options) {
+		const frame = await super._renderFrame(options);
+		porEtiqueta(frame, { texto: 'Dossiê', id: this.document.id, sigilo: true });
+		return frame;
+	}
 
 	_configureRenderOptions(options) {
 		super._configureRenderOptions(options);
@@ -115,6 +135,7 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			: regras.progressao === 'nivel'
 				? { label: 'Nível', name: 'system.progressao.nivel', value: s.progressao.nivel, min: 0, max: 20, nex: s.progressao.nex }
 				: { label: 'NEX', name: 'system.progressao.nex', value: s.progressao.nex, min: 0, max: 99, suffix: '%' };
+		ctx.regua = reguaDeProgressao(ctx.progress);
 
 		// Recursos
 		const bar = (key, label) => {
@@ -132,10 +153,9 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		ctx.attrs = Object.entries(ATRIBUTOS).map(([key, a]) => ({ key, ...a, value: s.atributos[key].valor }));
 		const cond = s.condicoes ?? { defesa: 0, desloc: null };
 		ctx.derived = [
-			{ label: 'Defesa', value: s.defesaTotal, cond: cond.defesa ? `–${cond.defesa} por condição` : '' },
-			{ label: 'Esquiva', value: s.esquiva },
-			{ label: 'Deslocamento', value: `${String(s.deslocamentoTotal).replace('.', ',')}m`, cond: cond.desloc ? 'Reduzido por condição' : '' },
-			{ label: 'DT de ritual', value: s.dtRitual }
+			{ label: 'Defesa', nome: 'Defesa', value: s.defesaTotal, cond: cond.defesa ? `–${cond.defesa} por condição` : '' },
+			{ label: 'Esquiva', nome: 'Esquiva', value: s.esquiva },
+			{ label: 'Desloc.', nome: 'Deslocamento', value: `${String(s.deslocamentoTotal).replace('.', ',')}m`, cond: cond.desloc ? 'reduzido por condição' : '' }
 		];
 		ctx.identidade = ['classe', 'origem', 'trilha'].map(k => {
 			const it = s[k];
@@ -195,7 +215,8 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			items: items.filter(i => i.type === 'poder' && (i.system.tipo || 'outro') === type).map(i => row(i, {
 				cost: i.system.custo ? `${i.system.custo} ${ctx.costLabel}` : '', activation: EXECUCAO[i.system.execucao] ?? '',
 				uses: i.system.limite && i.system.usos.max ? `${i.system.usos.valor}/${i.system.usos.max} ${{ rodada: 'rodada', cena: 'cena', interludio: 'interlúdio', missao: 'missão' }[i.system.limite]}` : '',
-				usesEmpty: i.system.limite && i.system.usos.max && i.system.usos.valor <= 0
+				usesEmpty: i.system.limite && i.system.usos.max && i.system.usos.valor <= 0,
+				passive: resumoDoPassivo({ nome: i.name, concede: i.system.concede, bonus: i.system.bonus }, ALVOS_PASSIVO)
 			}))
 		})).filter(g => g.items.length || ctx.edit);
 		ctx.classItem = s.classe; ctx.originItem = s.origem; ctx.trilhaItem = s.trilha;
@@ -215,6 +236,17 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		const ativas = condicoesAtivas(actor);
 		ctx.condicoes = CONDICOES.map(c => ({ id: c.id, nome: c.nome, img: c.img, dica: resumoCondicao(c), ativo: actor.statuses.has(c.id), implicita: ativas.has(c.id) && !actor.statuses.has(c.id) }));
 		ctx.condicoesAtivas = ctx.condicoes.filter(c => c.ativo || c.implicita);
+		// No cabeçalho cabem poucas: as primeiras e um "+N" que leva à aba Efeitos.
+		const { visiveis, mais } = condicoesNoTopo(ctx.condicoesAtivas);
+		ctx.condicoesTopo = visiveis;
+		ctx.condicoesMais = mais.length;
+		ctx.condicoesMaisDica = mais.map(c => c.nome).join(', ');
+		ctx.foto = fotoDoAgente(actor);
+		// O estado mais grave vira carimbo sobre a foto. O sistema guarda "insano" à parte das condições.
+		ctx.carimbo = carimboDeEstado([...ativas, ...actor.statuses, ...(actor.getFlag(SYSTEM_ID, 'insano') ? ['insano'] : [])]);
+		// Permissão limitada: no lugar das abas vai o aviso de acesso restrito, com tarjas.
+		ctx.limitado = actor.limited;
+		ctx.tarjas = ctx.limitado ? Array.from({ length: 26 }) : [];
 
 		// Efeitos
 		// Condições ficam na grade própria, não na lista de efeitos.
@@ -251,6 +283,13 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 
 	_onRender(context, options) {
 		super._onRender(context, options);
+		this.element.classList.toggle('is-editing', this.#editando && this.isEditable);
+		// Quem só vê o cabeçalho (permissão limitada) fica com ele no topo: não há abas para pôr ao lado.
+		this.element.classList.toggle('is-topo', !!this.document.limited);
+		// A afinidade (NEX 50%) dá a cor e o desenho dos detalhes; sem afinidade, fica o vermelho.
+		// O NEX diz quanto o paranormal já vazou pela ficha. Quem só tem permissão limitada vê o documento limpo.
+		const s = this.document.system;
+		porMarcas(this.element, marcasDaFicha({ nex: s.progressao?.nex, afinidade: s.afinidade, semNex: s.isSobrevivente, limitado: this.document.limited }), 'coluna');
 		for (const el of this.element.querySelectorAll('[data-action="grau"]')) {
 			el.addEventListener('contextmenu', (ev) => { ev.preventDefault(); AgenteSheet.#grau.call(this, { button: 2 }, el); });
 		}
@@ -321,7 +360,7 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	static #rolarPericia(event, target) { this.document.rolarPericia(target.closest('[data-key]').dataset.key, { event }); }
 	static #usar(event, target) { this.#item(target)?.usar({ event }); }
 	static #dadoUso(event, target) { const i = this.#item(target); if (i) rolarDadoUso(i); }
-	static #conjurar(event, target) { const i = this.#item(target); if (i) conjurarRitual(this.document, i); }
+	static #conjurar(event, target) { const i = this.#item(target); if (i) conjurarRitual(this.document, i, { event }); }
 	static #abrir(event, target) {
 		const id = target.closest('[data-item-id],[data-effect-id]');
 		if (id?.dataset.effectId) return this.#efeito(id)?.sheet.render(true);
@@ -348,6 +387,8 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		await this.document.update({ [`system.recursos.${key}.valor`]: Math.clamp(r.valor + step, 0, max) });
 	}
 	static async #grau(event, target) {
+		// O grau de treino só muda no modo de edição: em jogo, um clique errado não altera a ficha.
+		if (!this.#editando) return;
 		const key = target.closest('[data-key]').dataset.key;
 		const atual = this.document.system.pericias[key].grau;
 		const idx = GRAU_SEQ.indexOf(atual);

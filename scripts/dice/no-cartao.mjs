@@ -11,7 +11,7 @@ import { SYSTEM_ID } from '../config.mjs';
 const CANAL = `system.${SYSTEM_ID}`;
 /** Caminhos de resultados que um jogador pode pedir ao mestre para gravar (veja registrarSocketCartoes). */
 const DO_ALVO = ['resist', 'defesa', 'presenca', 'interludio_dormir', 'interludio_relaxar'];
-const DO_FALANTE = ['ataque', 'danos', 'custo', 'dadoUso'];
+const DO_FALANTE = ['ataque', 'danos', 'custo', 'dadoUso', 'encerrado'];
 
 /** Chave segura para usar num caminho de flag (sem pontos). */
 export const chaveFlag = (t) => String(t ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '_');

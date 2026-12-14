@@ -3,13 +3,13 @@
 		<div class="op-dt"><span>DT dos rituais</span><strong>{{system.dtRitual}}</strong></div>
 		<div class="op-dt" data-tooltip="Maior círculo que você pode lançar, pela classe e pelo NEX"><span>Círculo</span><strong>{{system.circuloMax}}º</strong></div>
 		<label class="op-dt op-dt--campo" data-tooltip="Elemento com que o personagem tem afinidade (a partir de NEX 50%). Algumas formas Verdadeiras exigem."><span>Afinidade</span>
-			<select name="system.afinidade" {{disabled (not editable)}}>{{selectOptions afinidades selected=system.afinidade valueAttr="value" labelAttr="label"}}</select></label>
-		<p class="op-hint">Arraste rituais do compêndio <em>Rituais</em>. Use <strong>Conjurar</strong> para escolher a forma (normal, discente ou verdadeira): o custo sai do seu {{costLabel}} e o Custo do Paranormal é rolado no cartão.</p>
+			<select name="system.afinidade" {{disabled (not edit)}}>{{selectOptions afinidades selected=system.afinidade valueAttr="value" labelAttr="label"}}</select></label>
+		<p class="op-hint">Arraste rituais do compêndio <em>Rituais</em>. Use <strong>Conjurar</strong> para escolher a forma (normal, discente ou verdadeira): o custo sai do seu {{costLabel}} e o Custo do Paranormal é rolado no cartão. Shift+clique conjura a forma normal direto.</p>
 	</div>
 	{{#each ritualCircles}}
 	<div class="op-section">
 		<header class="op-section__head">
-			<h2>{{label}}</h2>
+			<h2><span class="op-aneis" data-n="{{circle}}" aria-hidden="true"></span>{{label}}</h2>
 			{{#if ../editable}}<button type="button" class="op-add" data-action="criar" data-type="ritual" data-circulo="{{circle}}"><i class="fa-solid fa-plus" aria-hidden="true"></i> Ritual</button>{{/if}}
 		</header>
 		{{#if items.length}}
@@ -29,9 +29,12 @@
 			{{/opItemRow}}
 			{{/each}}
 		</ol>
-		{{else}}<p class="op-empty">Nenhum ritual deste círculo.</p>{{/if}}
+		{{else}}<p class="op-empty">Nada consta neste círculo.</p>{{/if}}
 	</div>
 	{{else}}
-	<p class="op-empty op-empty--big">Nenhum ritual conhecido.</p>
+	<p class="op-empty op-empty--big">Nada consta.</p>
 	{{/each}}
+	{{#if (and editable (not edit))}}
+	<p class="op-criar"><button type="button" class="op-add" data-action="criar" data-type="ritual" data-circulo="1"><i class="fa-solid fa-plus" aria-hidden="true"></i> Criar ritual</button></p>
+	{{/if}}
 </section>

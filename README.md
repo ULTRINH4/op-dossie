@@ -38,12 +38,15 @@ poderes, rituais, armas, proteções e equipamentos) com os números do Livro de
 
 ## O que tem
 
-- **Ficha de agente e de ameaça**, com perícias, graus, recursos (PV, PE, SAN ou PD), condições, inventário e diário.
+- **Ficha de agente e de ameaça** com visual de dossiê: perícias, graus, recursos (PV, PE, SAN ou PD), condições,
+  inventário e diário. A ficha do agente vai se sujando conforme o NEX sobe, na cor da afinidade, e a foto pode ser
+  o retrato do personagem ou a arte do token, à escolha do jogador.
 - **Regras da Mesa** (só o mestre): livros ligados, progressão por NEX, Nível ou Patentes, jogar sem Sanidade,
   personagens de NEX 0% (Mundano ou Sobrevivente), regras opcionais e o que pode ser escolhido na criação.
 - **Assistente de criação** que segue as Regras da Mesa, e **botão Subir** de nível com as escolhas de cada passo.
 - **Cartões no chat em etapas**: ataque, dano, Custo do Paranormal e resistência dos alvos, com o resultado no
-  próprio cartão e botões para aplicar o dano.
+  próprio cartão. Quem rolou aplica o dano: em alvo que não é seu, o pedido vai para o mestre conectado. Quem passa
+  na resistência sofre metade ou nada, como o ritual pede, e as condições do ritual entram por botão.
 - **Faixa de turnos** no topo e **HUD de combate** no rodapé, com ações do turno, gavetas de armas, rituais,
   poderes, itens e perícias, e os quadrados que ainda dá para andar. O mestre rola todas as iniciativas num clique.
 - **Ficha de ameaça no formato dos blocos**: descritores, tamanho, sentidos, perícias, resistências, imunidades,
@@ -64,15 +67,49 @@ poderes, rituais, armas, proteções e equipamentos) com os números do Livro de
 - **PV das ameaças escondido dos jogadores** por padrão em mundos novos (opção nas Regras da Mesa).
 - **Turnos de verdade** (podem ser desligados): o jogador só move o token na própria vez e só usa o que as ações
   do turno permitem (padrão, movimento, a troca de padrão por movimento); fora da vez, só ações livres e reações.
+- **Condições no turno** (podem ser desligadas): sangrando, em chamas, confuso e asfixiado são rolados no começo do
+  turno; morrendo, enlouquecendo e sangrando ganham o cartão de socorro, com a DT subindo a cada sucesso na cena.
+- **Rituais no mapa**: ritual de área pede a posição no mapa e marca quem está dentro; ritual com duração fica ativo
+  até acabar ou ser encerrado no cartão; o mestre pode conjurar em segredo.
 - **Regras opcionais** que funcionam: Lesões, Inspiração Resoluta, Loucura não letal, Ferimentos Debilitantes,
   Idade variada, Vida Além da Ordem (folgas) e Treinamento Especial.
 - **Dado de uso** (regra da casa, opcional): munição, itens médicos e de gasto descem d12 → d10 → d8 → d6 → d4 quando
   a rolagem dá 1 ou 2. A munição rola no fim de cada combate; os demais itens, ao serem usados.
-- **Lanternas**: lanterna tática, celular, sinalizador, vela e holofote acendem luz no token pelo HUD ou pela ficha
-  (a lanterna tática em cone). A lanterna tática também ofusca o alvo marcado. Opcional: em cena escura, agente fora
+- **Lanternas**: lanterna tática, holofote, sinalizador, notebook, celular e vela acendem luz no token pela barra do
+  rodapé, pelo HUD do token, pela ficha ou pela tecla **L** (a lanterna tática em cone). A lanterna tática também ofusca
+  o alvo marcado, gastando a ação de movimento e virando o token para ele. Opcional: em cena escura, agente fora
   de qualquer luz fica cego e deixa de ficar ao entrar numa luz.
-- **Efeitos visuais e sonoros** (animações do Sequencer e do JB2A; esperam os dados do Dice So Nice),
+- **Efeitos visuais e sonoros** (animações do Sequencer e do JB2A; esperam os dados do Dice So Nice), dez rituais com
+  animação própria, pausa dos efeitos pelo mestre
   e alucinações para quem está com a Sanidade baixa ou zerada.
+
+## Novidades da 0.9.1
+
+Tudo o que mudou desde a 0.7.0.
+
+**Visual**
+- Fichas, assistente de criação e cartões do chat ganharam cara de dossiê: papel rasgado, foto presa com clipe,
+  carimbos, anéis de caneta e barras de pincel. Tudo desenhado para o sistema.
+- A ficha do agente cabe numa tela de 1366×768, com o cabeçalho numa coluna ao lado das abas, ou no topo em janela estreita.
+- Foto maior na ficha, com a escolha entre Retrato e Token embaixo dela.
+- Cartões do chat mostram o resultado em destaque e recolhem os textos longos.
+
+**Na mesa**
+- O clique na perícia, na arma ou no ritual rola direto; Shift abre a janela de ajustes (cada pessoa escolhe nas configurações).
+- Fora do modo de edição, nome, NEX, graus e resistências ficam travados.
+- Quem rolou o dano aplica nas ameaças pelo cartão, com o mestre conectado. A resistência de cada alvo muda o dano.
+- Rituais com posição no mapa, duração, marca enquanto estão ativos, condições por botão e conjuração em segredo.
+- Condições roladas no começo do turno e cartões de socorro, com Desfazer.
+- Poder pode dar proficiência e bônus (PV, PE, SAN, Defesa, deslocamento e perícias) por campos na ficha do item.
+- Luz na barra do rodapé, tecla **L** (configurável em Controles) e **Ofuscar** gastando a ação de movimento.
+  Celular e notebook iluminam um cone de 4,5 m, como em *Sobrevivendo ao Horror*.
+
+**Atenção em campanhas em andamento**
+- As condições no turno, os socorros e a duração dos rituais vêm ligados. Dá para desligar cada um em Regras da Mesa.
+- Os compêndios do sistema ficam trancados e são refeitos na atualização. Se você editou algum item dentro deles,
+  copie para um compêndio do mundo antes de atualizar.
+
+**Para quem faz módulos:** `game.system.api` agora tem `rolarTeste`, `formulaTeste`, `iconeItem` e `subirNivel`.
 
 ## Novidades da 0.7.0
 
@@ -87,11 +124,11 @@ alguns números das fichas mudam. Se um item estiver marcado errado, ajuste "Sab
 
 | Ficha de agente | Cartão de ritual no chat |
 | --- | --- |
-| ![Ficha de agente com recursos, atributos, defesas e perícias](docs/imagens/ficha.png) | ![Cartão de Eletrocussão em etapas: Custo do Paranormal, resistência do alvo e dano com botões para aplicar](docs/imagens/cartao-ritual.png) |
+| ![Ficha de agente em forma de dossiê: foto com a escolha entre retrato e token, NEX, recursos, atributos, defesas e perícias](docs/imagens/ficha.png) | ![Cartão de Eletrocussão em etapas: Custo do Paranormal, resistência do alvo e dano com botões para aplicar](docs/imagens/cartao-ritual.png) |
 
 | Regras da Mesa | Assistente de criação |
 | --- | --- |
-| ![Regras da Mesa: livros ligados, progressão por NEX, Nível ou Patentes e recursos](docs/imagens/regras-da-mesa.png) | ![Assistente de criação na etapa de Origem, com as perícias de cada origem](docs/imagens/assistente-criacao.png) |
+| ![Regras da Mesa: livros ligados, progressão por NEX, Nível ou Patentes e recursos](docs/imagens/regras-da-mesa.png) | ![Assistente de criação na etapa de Origem, com as perícias e o poder de cada origem](docs/imagens/assistente-criacao.png) |
 
 ## Créditos
 
@@ -99,6 +136,8 @@ alguns números das fichas mudam. Se um item estiver marcado errado, ajuste "Sab
 - Efeitos sonoros: obras em domínio público (CC0), listadas em `sounds/CREDITS.md`.
 - Ícones de itens, rituais e origens: [game-icons.net](https://game-icons.net), feitos por Lorc, Delapouite e outros
   artistas, sob licença CC BY 3.0 (lista completa em `assets/CREDITOS-ICONES.md`).
+- Fontes: Barlow Condensed (The Barlow Project Authors) e Courier Prime (The Courier Prime Project Authors), sob a
+  SIL Open Font License 1.1 (detalhes em `assets/tipografia/CREDITOS.md`).
 
 ## Licença
 

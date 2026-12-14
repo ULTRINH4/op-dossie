@@ -89,6 +89,8 @@ export class RitualData extends foundry.abstract.TypeDataModel {
 			dano: dano(),
 			cura: str(''),
 			condicoes: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+			// Efeito visual sob medida (chave de EFEITOS_PROPRIOS em fx/rituais-fx.mjs). Vazio: decide pelo ritual.
+			efeito: str(''),
 			discente: forma(),
 			verdadeiro: forma()
 		};
@@ -108,7 +110,11 @@ export class PoderData extends foundry.abstract.TypeDataModel {
 			custo: new fields.NumberField({ integer: true, nullable: true, initial: null }),
 			execucao: str(''),
 			limite: str(''),                      // '' | rodada | cena | interludio | missao
-			usos: new fields.SchemaField({ valor: int(0), max: int(0) })
+			usos: new fields.SchemaField({ valor: int(0), max: int(0) }),
+			// Passivo (rules/poder-passivo.mjs): proficiências que dá e bônus em números da ficha.
+			// O valor do bônus aceita número, atributo (PRE, VIG…) e NIVEL: "2", "PRE", "2*NIVEL".
+			concede: new fields.ArrayField(new fields.StringField(), { initial: [] }),
+			bonus: new fields.ArrayField(new fields.SchemaField({ alvo: str(''), valor: str('') }), { initial: [] })
 		};
 	}
 }

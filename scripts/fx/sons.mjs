@@ -1,6 +1,6 @@
 /**
- * Efeitos sonoros do Dossiê: gravações reais em domínio público (CC0) na pasta sounds/,
- * listadas em sounds/CREDITS.md. O mestre pode trocar qualquer som por um arquivo próprio
+ * Efeitos sonoros do Dossiê: gravações em domínio público (CC0),
+ * na pasta sounds/ e listados em sounds/CREDITS.md. O mestre pode trocar qualquer som por um arquivo próprio
  * em "Sons da mesa". Tocam no canal de Interface do Foundry (o volume de Interface controla tudo)
  * e cada cliente toca na própria máquina, a partir dos mesmos eventos dos efeitos visuais.
  */
@@ -38,7 +38,7 @@ export const EVENTOS = {
 	loucura: { nome: 'Sussurros das alucinações', grupo: 'Sanidade' }
 };
 
-/** Variantes padrão disponíveis em sounds/ (preenchido com o que foi incluído no sistema). */
+/** Variantes padrão em sounds/: um número (arquivos <evento>-1.ogg em diante) ou a lista dos nomes de arquivo. */
 const VARIANTES = {
 	'conhecimento-acerto': 3,
 	'corte-acerto': 1,
@@ -92,6 +92,7 @@ function arquivos(chave, visitados = new Set()) {
 	const proprio = game.settings.get(SYSTEM_ID, 'sonsMesa')?.[chave];
 	if (proprio) return [proprio];
 	const n = VARIANTES[chave] ?? 0;
+	if (Array.isArray(n)) return n.map(f => `${PASTA}/${f}`);
 	if (n) return Array.from({ length: n }, (_, i) => `${PASTA}/${chave}-${i + 1}.ogg`);
 	visitados.add(chave);
 	const r = RESERVA[chave];
@@ -167,7 +168,9 @@ export class SonsDaMesa extends ApplicationV2 {
 			</div>`).join('')}</section>`).join('');
 		const div = document.createElement('div');
 		div.className = 'op-sons__body';
-		div.innerHTML = `<p class="op-sons__intro">Deixe em branco para usar o som do sistema. Os arquivos escolhidos precisam estar na pasta de dados do Foundry para que os jogadores também ouçam.</p>
+		div.innerHTML = `<label class="op-sons__pausa"><input type="checkbox" name="__pausar" ${game.settings.get(SYSTEM_ID, 'efeitosPausados') ? 'checked' : ''}>
+			<span><strong>Pausar efeitos visuais da mesa</strong><small>Animações de ritual e de ataque param para todos, por cima da escolha de cada jogador. Números de dano e sons continuam.</small></span></label>
+			<p class="op-sons__intro">Deixe em branco para usar o som do sistema. Os arquivos escolhidos precisam estar na pasta de dados do Foundry para que os jogadores também ouçam.</p>
 			${secoes}
 			<footer class="op-sons__footer"><button type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button></footer>`;
 		return div;
@@ -197,6 +200,7 @@ export class SonsDaMesa extends ApplicationV2 {
 		const dados = {};
 		for (const [k, v] of Object.entries(formData.object)) if (EVENTOS[k] && String(v).trim()) dados[k] = String(v).trim();
 		await game.settings.set(SYSTEM_ID, 'sonsMesa', dados);
+		await game.settings.set(SYSTEM_ID, 'efeitosPausados', !!formData.object.__pausar);
 		ui.notifications.info('Sons da mesa salvos.');
 	}
 }

@@ -33,19 +33,21 @@
 
 /* retratos */
 .op-faixa__lista {
-	display: flex; align-items: flex-end; gap: 8px;
+	display: flex; align-items: flex-start; gap: 8px;
 	margin: 0; padding: 2px 2px 0; list-style: none;
 	overflow-x: auto; overflow-y: hidden; scrollbar-width: thin;
 }
 .op-faixa__item {
 	position: relative;
 	display: grid; justify-items: center; gap: 3px;
+	/* Primeira linha com a altura do retrato da vez: todos os retratos apoiam na mesma base e os nomes se alinham. */
+	grid-template-rows: var(--op-faixa-atual); grid-auto-rows: auto;
 	width: var(--op-faixa-tam); flex: none;
 	transition: transform .18s var(--op-ease), opacity .2s var(--op-ease);
 }
 .op-faixa__item.is-atual { width: var(--op-faixa-atual); }
 .op-faixa__retrato {
-	position: relative; display: block;
+	position: relative; display: block; align-self: end;
 	width: var(--op-faixa-tam); height: var(--op-faixa-tam); padding: 0;
 	border: 2px solid var(--op-line); border-radius: 10px;
 	background: var(--op-surface);
@@ -88,10 +90,12 @@
 .op-faixa__rolar:hover { transform: scale(1.08); }
 .op-faixa__rolar:active { transform: scale(.95); }
 
+/* Nome em até duas linhas ("Agente / Teste") em vez de cortado ("Agente Te…"). */
 .op-faixa__nome {
 	max-width: 100%;
-	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-	font-size: var(--op-fs-1); color: var(--op-ink-2);
+	display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2;
+	overflow: hidden; overflow-wrap: anywhere; text-align: center;
+	font-size: var(--op-fs-1); line-height: 1.15; color: var(--op-ink-2);
 }
 .op-faixa__item.is-atual .op-faixa__nome { font-size: var(--op-fs-2); color: var(--op-ink); font-weight: 600; }
 

@@ -1,0 +1,303 @@
+/* ==========================================================================
+   Ficha do agente: papel rasgado, pincel e tinta
+   Entra depois de detalhes.css e só vale para o agente. A regra aqui é não ter caixa: cada campo é
+   um papel, um anel de caneta, uma pincelada ou um traço à mão. Os desenhos saem de
+   tools/gerar-marcas.mjs. Nada anima e nada disto pega clique.
+   ========================================================================== */
+
+.op-dossie.op-agent {
+	--op-anel-1: url("../assets/marcas/anel-1.svg");
+	--op-anel-2: url("../assets/marcas/anel-2.svg");
+	--op-anel-3: url("../assets/marcas/anel-3.svg");
+	--op-tinta: #9c8f86;                                                              /* caneta sobre papel escuro */
+	--op-pincel: color-mix(in srgb, var(--op-detalhe) 58%, #120b0c);                  /* atrás de texto claro */
+	--op-risco: url("../assets/marcas/risco.svg");
+}
+/* elementos claros: a pincelada escurece, porque o título em cima dela é claro */
+.op-dossie.op-agent[data-elemento="conhecimento"] { --op-pincel: color-mix(in srgb, var(--op-detalhe) 48%, #120b0c); }
+.op-dossie.op-agent[data-elemento="morte"] { --op-pincel: color-mix(in srgb, var(--op-detalhe) 50%, #120b0c); }
+.op-dossie.op-agent[data-elemento="medo"] { --op-pincel: #575153; }
+
+/* --- a página: luz de luminária, curvas de nível e a beira chamuscada ------- */
+
+.op-agent .op-marcas__pagina {
+	background:
+		url("../assets/marcas/chamusco.svg") left bottom / 520px 18px repeat-x,
+		radial-gradient(110% 80% at 34% 0%, rgba(255, 226, 190, .075), transparent 62%),
+		radial-gradient(90% 70% at 100% 100%, rgba(0, 0, 0, .5), transparent 70%);
+}
+.op-agent .op-marcas__pagina::before {
+	content: ""; position: absolute; right: -40px; bottom: -30px; width: 560px; height: 560px;
+	background: #d8c3a8; opacity: .085;
+	-webkit-mask: url("../assets/marcas/relevo.svg") center / contain no-repeat; mask: url("../assets/marcas/relevo.svg") center / contain no-repeat;
+}
+/* com o paranormal no fundo da página, as curvas de nível recuam */
+.op-agent:is([data-marcas="2"], [data-marcas="3"]) .op-marcas__pagina::before { opacity: .04; }
+
+@container op-app (min-width: 800px) {
+	/* a coluna é outra folha, rasgada à mão, por cima da página */
+	.op-dossie.op-agent:not(.is-topo) .op-head { border-right-color: transparent; gap: 7px; padding-bottom: 4px; }
+	.op-dossie.op-agent:not(.is-topo) .op-head > .op-sobra { margin-bottom: -4px; }
+	.op-dossie.op-agent:not(.is-topo) .op-bars { gap: 6px; }
+	/* foto grande à esquerda; à direita, o lápis em cima e o carimbo embaixo dele */
+	.op-dossie.op-agent:not(.is-topo) .op-head__top { grid-template-columns: 112px minmax(0, 1fr); grid-template-areas: "retrato lapis" "retrato carimbo" "ident ident"; grid-template-rows: auto 1fr auto; gap: 0 8px; }
+	.op-dossie.op-agent:not(.is-topo) .op-foto { grid-area: retrato; width: 112px; }
+	.op-dossie.op-agent:not(.is-topo) .op-portrait { width: 100%; height: 126px; }
+	.op-dossie.op-agent:not(.is-topo) .op-icon-btn { justify-self: end; width: 26px; height: 26px; margin-bottom: -6px; }
+	.op-dossie.op-agent:not(.is-topo) .op-ident { margin-top: 8px; }
+	.op-dossie.op-agent:not(.is-topo) .op-ident__chip { height: 20px; line-height: 20px; }
+	/* furos do fichário: nos dois vãos entre os blocos da coluna, longe de texto */
+	.op-agent:not(.is-topo) .op-marcas__coluna .op-e--furo { top: 265px; }
+	.op-agent:not(.is-topo) .op-marcas__coluna .op-e--furo + .op-e--furo { top: 552px; }
+	.op-dossie.op-agent:not(.is-topo) .op-ident__meta { margin-top: 4px; }
+	.op-agent:not(.is-topo) .op-marcas__pagina::after {
+		content: ""; position: absolute; left: -14px; top: 0; bottom: 0; width: 26px;
+		background: url("../assets/marcas/rasgo.svg") left top / 26px 600px repeat-y;
+	}
+	.op-agent:not(.is-topo) .op-marcas__coluna { background: linear-gradient(180deg, color-mix(in srgb, var(--op-detalhe) 11%, transparent), transparent 46%), #0d0b0c; }
+}
+
+/* --- foto, exposição e lápis ------------------------------------------------ */
+
+/* Polaroide: a foto em cima e, na margem de baixo, a escolha entre retrato e token. */
+.op-dossie.op-agent .op-foto { position: relative; width: 88px; transform: rotate(-3deg); }
+.op-dossie.op-agent .op-portrait {
+	width: 100%; height: 100px; padding: 4px 4px 21px; transform: none;
+	box-shadow: 3px 2px 0 -1px #8b8275, 4px 3px 1px -1px #2a2523, 0 5px 12px rgba(0, 0, 0, .65);
+}
+.op-dossie.op-agent .op-portrait:hover { transform: none; }
+.op-dossie.op-agent .op-portrait :is(img, video) { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 20%; border: 0; border-radius: 1px; background: var(--op-surface); }
+.op-dossie.op-agent .op-foto--token .op-portrait :is(img, video) { object-fit: contain; object-position: center; }   /* o token aparece inteiro, com o anel */
+.op-dossie.op-agent .op-portrait::after { right: -13px; top: -2px; bottom: auto; transform: rotate(38deg); }   /* a fita sobe, para não cobrir a escolha */
+.op-foto__troca { position: absolute; left: 4px; right: 4px; bottom: 1px; height: 19px; display: flex; justify-content: center; gap: 2px; }
+.op-dossie.op-agent .op-foto__troca button {
+	all: unset; box-sizing: border-box; cursor: pointer; position: relative; isolation: isolate;
+	flex: 1 1 auto; height: 19px; padding: 0 3px; text-align: center;
+	font-family: var(--op-font-head); font-size: var(--op-fs-1); line-height: 19px; letter-spacing: .04em; text-transform: uppercase; color: #5a5048;
+}
+.op-dossie.op-agent .op-foto__troca button:hover { color: #1d1618; }
+.op-dossie.op-agent .op-foto__troca button[aria-pressed="true"] { color: #1d1618; font-weight: 600; cursor: default; }
+.op-dossie.op-agent .op-foto__troca button[aria-pressed="true"]::before {
+	content: ""; position: absolute; inset: 1px -1px 2px; z-index: -1; background: var(--op-accent); opacity: .85;
+	-webkit-mask: var(--op-anel-2) center / 100% 100% no-repeat; mask: var(--op-anel-2) center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-foto__troca button:focus-visible { outline: 2px solid #1d1618; outline-offset: -1px; border-radius: 4px; }
+
+/* Carimbo redondo com a régua de exposição em volta: cada risco é um degrau da progressão. */
+.op-dossie.op-agent .op-stamp {
+	position: relative; isolation: isolate; box-sizing: border-box;
+	width: 92px; height: 92px; min-width: 0; min-height: 0; padding: 0 0 8px; gap: 1px;
+	border: 0; border-radius: 50%; outline: 0; background: radial-gradient(circle closest-side, color-mix(in srgb, var(--op-accent) 22%, transparent) 0 66%, transparent 67%);
+}
+.op-dossie.op-agent .op-stamp::before {
+	--passo: calc(1turn / var(--degraus, 20));
+	content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%;
+	background: conic-gradient(from calc(var(--passo) * -.5), var(--op-accent-text) calc(var(--passo) * var(--cheios, 0)), #57494a 0);
+	-webkit-mask: radial-gradient(circle closest-side, transparent 83%, #000 84.5% 98%, transparent 100%), repeating-conic-gradient(from calc(var(--passo) * -.5), transparent 0 calc(var(--passo) * .3), #000 calc(var(--passo) * .34) calc(var(--passo) * .7), transparent calc(var(--passo) * .74) var(--passo));
+	-webkit-mask-composite: source-in;
+	mask: radial-gradient(circle closest-side, transparent 83%, #000 84.5% 98%, transparent 100%), repeating-conic-gradient(from calc(var(--passo) * -.5), transparent 0 calc(var(--passo) * .3), #000 calc(var(--passo) * .34) calc(var(--passo) * .7), transparent calc(var(--passo) * .74) var(--passo));
+	mask-composite: intersect;
+}
+.op-dossie.op-agent .op-stamp::after {
+	content: ""; position: absolute; inset: 7px; z-index: -1; background: var(--op-accent);
+	-webkit-mask: var(--op-anel-3) center / 100% 100% no-repeat; mask: var(--op-anel-3) center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-stamp__label { margin-top: 8px; padding-left: .2em; line-height: 1; color: #f39a91; }
+/* nível, estágio e prestígio: palavra comprida, na letra estreita, e o resumo do lado de dentro do anel */
+.op-dossie.op-agent .op-stamp.is-palavra .op-stamp__label { margin-top: 6px; font-family: var(--op-font-head); letter-spacing: .07em; text-transform: uppercase; }
+.op-dossie.op-agent .op-stamp.is-palavra:has(.op-stamp__sub) { justify-content: flex-start; padding: 13px 0 0; gap: 0; }
+.op-dossie.op-agent .op-stamp.is-palavra:not(.op-stamp--largo):has(.op-stamp__sub) .op-stamp__label { margin-top: 2px; }
+.op-dossie.op-agent .op-stamp.is-palavra:not(.op-stamp--largo):has(.op-stamp__sub) .op-stamp__value { font-size: var(--op-fs-9); line-height: .95; }
+.op-dossie.op-agent .op-stamp.is-palavra .op-stamp__value input { text-align: center; }
+.op-dossie.op-agent .op-stamp--largo .op-stamp__sub { display: none; }   /* a patente já está escrita em cima do nome */
+.op-dossie.op-agent .op-stamp.is-palavra .op-stamp__sub { font-family: var(--op-font-head); letter-spacing: .03em; color: var(--op-ink-2); }
+.op-dossie.op-agent .op-stamp.op-stamp--largo .op-stamp__value input { width: 3.1ch; }
+.op-dossie.op-agent .op-stamp__sub { line-height: 1.1; max-width: 58px; white-space: nowrap; text-align: center; overflow: hidden; text-overflow: ellipsis; }
+.op-dossie.op-agent .op-stamp__up { position: absolute; left: 50%; bottom: -7px; transform: translateX(-50%); margin: 0; background: #1d1113; border-radius: 999px; white-space: nowrap; }
+.op-dossie.op-agent .op-icon-btn { border-radius: 50%; }
+
+/* nome com a caneta passada embaixo, mais forte no começo */
+.op-dossie.op-agent h1.op-ident__name { padding-bottom: 4px; background: url("../assets/marcas/traco.svg") -30px calc(100% + 1px) / 520px 9px no-repeat; }
+
+/* --- barras: pincelada no lugar do trilho ----------------------------------- */
+
+.op-dossie.op-agent .op-bar__track {
+	height: 15px; border-radius: 0; overflow: visible; background: none; position: relative;
+}
+.op-dossie.op-agent .op-bar__track::before {
+	content: ""; position: absolute; inset: 0; background: #3a2f31;
+	-webkit-mask: url("../assets/marcas/pincel-barra.svg") center / 100% 100% no-repeat; mask: url("../assets/marcas/pincel-barra.svg") center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-bar__track::after { display: none; }
+.op-dossie.op-agent .op-bar__track span {
+	position: relative; border-radius: 0; min-width: 10px;
+	-webkit-mask: url("../assets/marcas/pincel-barra.svg") center / 100% 100% no-repeat; mask: url("../assets/marcas/pincel-barra.svg") center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-bar__track span[style*="width: 0%"] { min-width: 0; }
+.op-dossie.op-agent .op-bar__btns button { border-radius: 50%; }
+
+/* --- atributos: números circulados à caneta sobre uma passada de tinta ------- */
+
+.op-dossie.op-agent .op-attrs__list { position: relative; isolation: isolate; border: 0; }
+.op-dossie.op-agent .op-attrs__list::before {
+	content: ""; position: absolute; left: -8px; right: -10px; top: 5px; height: 34px; z-index: -1; pointer-events: none; background: var(--op-borra, #2b2224);
+	-webkit-mask: url("../assets/marcas/pincel-titulo.svg") center / 100% 100% no-repeat; mask: url("../assets/marcas/pincel-titulo.svg") center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-attr + .op-attr { border-left: 0; }
+.op-dossie.op-agent .op-attr { gap: 0; }
+.op-dossie.op-agent .op-attr__roll { isolation: isolate; flex-direction: column-reverse; height: 57px; gap: 0; border-radius: 22px; }
+.op-dossie.op-agent .op-attr__value { display: grid; place-items: center; width: 44px; height: 44px; font-size: var(--op-fs-10); }
+.op-dossie.op-agent .op-attr__abv { height: 13px; line-height: 14px; letter-spacing: .1em; padding-left: .1em; }
+.op-dossie.op-agent .op-attr__roll::before {
+	inset: 0 auto auto 50%; width: 44px; height: 44px; margin-left: -22px; z-index: -1; transform: rotate(var(--giro, 0deg));
+	background: var(--op-tinta);
+	-webkit-mask: var(--anel, var(--op-anel-1)) center / 100% 100% no-repeat; mask: var(--anel, var(--op-anel-1)) center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-attr:nth-child(2n) { --anel: var(--op-anel-2); --giro: 70deg; }
+.op-dossie.op-agent .op-attr:nth-child(3n) { --anel: var(--op-anel-3); --giro: -35deg; }
+.op-dossie.op-agent .op-attr:nth-child(5n) { --giro: 140deg; }
+.op-dossie.op-agent .op-attr__roll:hover::before, .op-dossie.op-agent .op-attr__roll:active::before { background: var(--op-accent-text); transform: rotate(var(--giro, 0deg)); }
+.op-dossie.op-agent .op-attr__roll:active::before { transform: rotate(var(--giro, 0deg)) scale(.96); }
+/* modo de edição: sem tinta nem anel, a sigla em cima do campo */
+.op-dossie.op-agent.is-editing .op-attrs__list { gap: 4px; padding: 0; }
+.op-dossie.op-agent.is-editing .op-attr { padding: 0; }
+.op-dossie.op-agent.is-editing .op-attrs__list::before { display: none; }
+.op-dossie.op-agent.is-editing .op-attr__roll::before { display: none; }
+.op-dossie.op-agent.is-editing .op-attr__input { border-width: 1px; border-radius: 13px; }
+
+/* defesa, esquiva e deslocamento: cada um com o contorno dele */
+.op-dossie.op-agent .op-derived { border: 0; }
+.op-dossie.op-agent .op-derived div { position: relative; isolation: isolate; flex-direction: column-reverse; padding: 0; }
+.op-dossie.op-agent .op-derived div + div { border-left: 0; }
+.op-dossie.op-agent .op-derived dd { display: grid; place-items: center; width: 62px; height: 47px; font-size: var(--op-fs-9); }
+.op-dossie.op-agent .op-derived dt { line-height: 13px; letter-spacing: .06em; }
+.op-dossie.op-agent .op-derived div::before {
+	content: ""; position: absolute; left: 50%; top: 0; width: var(--larg, 54px); height: 47px; margin-left: calc(var(--larg, 54px) / -2); z-index: -1; background: var(--op-tinta);
+	-webkit-mask: var(--forma) center / 100% 100% no-repeat; mask: var(--forma) center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-derived div:nth-child(1) { --forma: url("../assets/marcas/forma-escudo.svg"); }
+.op-dossie.op-agent .op-derived div:nth-child(2) { --forma: url("../assets/marcas/forma-giro.svg"); }
+.op-dossie.op-agent .op-derived div:nth-child(3) { --forma: url("../assets/marcas/forma-seta.svg"); --larg: 74px; }
+.op-dossie.op-agent .op-derived .is-cond::before { background: var(--op-accent-text); }
+
+/* cabeçalho no topo: as três defesas mais juntas, para caberem na linha dos atributos */
+@container op-app (max-width: 799px) {
+	.op-dossie.op-agent .op-derived dd { width: 52px; }
+	.op-dossie.op-agent .op-derived div { --larg: 50px; }
+	.op-dossie.op-agent .op-derived div:nth-child(3) { --larg: 64px; margin-left: 8px; }
+	.op-dossie.op-agent .op-head { column-gap: var(--op-space-3); }
+}
+
+/* --- abas: ombro em curva, como divisória de fichário ------------------------ */
+
+@container op-app (min-width: 700px) {
+	.op-dossie.op-agent .op-sheet-tab, .op-dossie.op-agent .op-sheet-tab::before {
+		clip-path: none;
+		-webkit-mask: url("../assets/marcas/aba-esq.svg") left / 20px 100% no-repeat, linear-gradient(#000, #000) center / calc(100% - 39px) 100% no-repeat, url("../assets/marcas/aba-dir.svg") right / 20px 100% no-repeat;
+		mask: url("../assets/marcas/aba-esq.svg") left / 20px 100% no-repeat, linear-gradient(#000, #000) center / calc(100% - 39px) 100% no-repeat, url("../assets/marcas/aba-dir.svg") right / 20px 100% no-repeat;
+	}
+	.op-dossie.op-agent .op-sheet-tab { --inclina: 17px; margin-right: -12px; padding-inline: 16px; background: var(--op-line-mid); }
+	.op-dossie.op-agent .op-sheet-tab.active { background: var(--op-line-strong); }
+	.op-dossie.op-agent .op-sheet-tab.active::before { background: #1b1618; }
+	.op-dossie.op-agent .op-sheet-tab::after { border-radius: 2px; }
+}
+@container op-app (min-width: 700px) and (max-width: 1099px) { .op-dossie.op-agent .op-sheet-tab { padding-inline: 16px; } }
+
+/* --- seções: título sobre pincelada e duas passadas de caneta ----------------- */
+
+.op-dossie.op-agent .op-section__head { background: url("../assets/marcas/traco.svg") left bottom / 520px 9px repeat-x; padding-bottom: 10px; }
+.op-dossie.op-agent .op-section:nth-child(even) .op-section__head { background-position-x: -190px; }
+.op-dossie.op-agent .op-section__head h2 {
+	position: relative; isolation: isolate; margin-left: -6px; padding: 5px 34px 3px 14px; border-left: 0; background: none;
+	font-size: var(--op-fs-5); color: #fbf3e8;
+}
+.op-dossie.op-agent .op-section__head h2::before {
+	content: ""; position: absolute; inset: 0; z-index: -1; background: var(--op-pincel);
+	-webkit-mask: url("../assets/marcas/pincel-titulo.svg") center / 100% 100% no-repeat; mask: url("../assets/marcas/pincel-titulo.svg") center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-section:nth-child(even) h2::before { transform: scaleY(-1); }
+
+/* --- linhas: risco à mão, destaque de marca-texto e ícone em anel -------------- */
+
+.op-dossie.op-agent :is(.op-row, .op-skill, .op-resist__item) {
+	position: relative; isolation: isolate; border-bottom: 1px solid transparent;
+	background-image: var(--op-risco); background-repeat: repeat-x; background-size: 520px 4px; background-position: left calc(100% + 1px); background-origin: border-box;
+}
+.op-dossie.op-agent :is(.op-row, .op-skill, .op-resist__item):nth-child(3n) { background-position-x: -170px; }
+.op-dossie.op-agent :is(.op-row, .op-skill, .op-resist__item):nth-child(3n + 1) { background-position-x: -340px; }
+.op-dossie.op-agent :is(.op-row, .op-skill):hover { background-color: transparent; }
+.op-dossie.op-agent :is(.op-row__main, .op-skill)::before {
+	content: ""; position: absolute; inset: 2px -4px 3px; z-index: -1; pointer-events: none; background: var(--op-pincel); opacity: 0;
+	-webkit-mask: url("../assets/marcas/pincel-marca.svg") center / 100% 100% no-repeat; mask: url("../assets/marcas/pincel-marca.svg") center / 100% 100% no-repeat;
+	transition: opacity .12s var(--op-ease);
+}
+.op-dossie.op-agent .op-row__main { position: relative; }
+.op-dossie.op-agent .op-row:hover .op-row__main::before { opacity: .3; }
+/* perícia treinada: passada de marca-texto em vez de risco na margem */
+.op-dossie.op-agent .op-skill:not(.is-untrained) { box-shadow: none; }
+.op-dossie.op-agent .op-skill:not(.is-untrained)::before { opacity: .42; }
+.op-dossie.op-agent .op-skill:not(.is-untrained) .op-skill__attr { color: var(--op-ink-2); }
+.op-dossie.op-agent .op-skill:nth-child(even)::before { transform: scaleY(-1); }
+.op-dossie.op-agent .op-skill:hover::before { opacity: .26; }
+.op-dossie.op-agent .op-skill:not(.is-untrained):hover::before { opacity: .6; }
+
+.op-dossie.op-agent .op-row__img {
+	box-sizing: border-box; width: 30px; height: 30px; padding: 4px; border-width: 1.5px; border-color: var(--op-tinta);
+	border-radius: 52% 48% 46% 54% / 47% 55% 45% 53%; background: #1c1618;
+}
+.op-dossie.op-agent .op-row:nth-child(even) .op-row__img { border-radius: 46% 54% 53% 47% / 54% 46% 52% 48%; }
+.op-dossie.op-agent .op-row__img img { border-radius: 50%; }
+.op-dossie.op-agent .op-row[class*="op-el--"] { box-shadow: none; }
+.op-dossie.op-agent .op-row[class*="op-el--"] .op-row__img { border-color: var(--el); background: color-mix(in srgb, var(--el) 24%, #141012); }
+
+/* grau de treino: bolinha de caneta; a cor do grau continua a mesma */
+.op-dossie.op-agent .op-degree { border-radius: 52% 48% 46% 54% / 47% 55% 45% 53%; border-width: 1.5px; }
+.op-dossie.op-agent .op-form { border-radius: 50%; }
+
+/* resistência que vale alguma coisa fica circulada */
+.op-dossie.op-agent .op-resist__item.has-value::after {
+	content: ""; position: absolute; right: 0; top: -1px; width: 32px; height: 30px; z-index: -1; background: var(--op-accent-text);
+	-webkit-mask: var(--op-anel-2) center / 100% 100% no-repeat; mask: var(--op-anel-2) center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent.is-editing .op-resist__item.has-value::after { display: none; }
+
+/* --- cabeçalhos de aba: números circulados, sem tabelinha --------------------- */
+
+.op-dossie.op-agent .op-dt:not(.op-dt--campo) { position: relative; isolation: isolate; align-items: center; }
+.op-dossie.op-agent .op-dt:not(.op-dt--campo) strong { display: grid; place-items: center; width: 52px; height: 42px; background: none; position: relative; }
+.op-dossie.op-agent .op-dt:not(.op-dt--campo) strong::before {
+	content: ""; position: absolute; inset: 0; z-index: -1; background: var(--op-accent-text);
+	-webkit-mask: var(--op-anel-3) center / 100% 100% no-repeat; mask: var(--op-anel-3) center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-dt:not(.op-dt--campo) + .op-dt:not(.op-dt--campo) strong::before { background: var(--op-tinta); -webkit-mask-image: var(--op-anel-1); mask-image: var(--op-anel-1); }
+.op-dossie.op-agent .op-ritual-head { align-items: center; }
+
+.op-dossie.op-agent .op-patent { align-items: center; }
+.op-dossie.op-agent .op-patent__limits { border-inline: 0; padding: 0; gap: 2px; }
+.op-dossie.op-agent .op-patent__limits li { position: relative; isolation: isolate; flex-direction: column-reverse; min-width: 46px; padding: 0; --anel: var(--op-anel-1); }
+.op-dossie.op-agent .op-patent__limits li:nth-child(even) { --anel: var(--op-anel-3); }
+.op-dossie.op-agent .op-patent__limits strong { display: grid; place-items: center; width: 42px; height: 38px; }
+.op-dossie.op-agent .op-patent__limits li::before {
+	content: ""; position: absolute; left: 50%; top: 0; width: 42px; height: 38px; margin-left: -21px; z-index: -1; background: var(--op-tinta);
+	-webkit-mask: var(--anel) center / 100% 100% no-repeat; mask: var(--anel) center / 100% 100% no-repeat;
+}
+.op-dossie.op-agent .op-patent__limits li.is-over::before { background: var(--op-accent-text); }
+.op-dossie.op-agent .op-load__track { height: 15px; border-radius: 0; background: #3a2f31; -webkit-mask: url("../assets/marcas/pincel-barra.svg") center / 100% 100% no-repeat; mask: url("../assets/marcas/pincel-barra.svg") center / 100% 100% no-repeat; }
+.op-dossie.op-agent .op-load__track span { border-radius: 0; }
+
+/* botão de criar: fundo cheio, porque no pé da página a marca do canto passa por trás dele */
+.op-dossie.op-agent .op-add { background: var(--op-bg-deep); }
+/* campos de preencher: canto redondo também no modo de edição */
+.op-dossie.op-agent .window-content :is(input[type="number"], input[type="text"], select) { border-radius: 11px; }
+.op-dossie.op-agent .op-patent__limits > li { margin: 0; }
+
+/* classe, origem e trilha na aba Habilidades: nome com a caneta embaixo */
+.op-dossie.op-agent .op-card { padding: 0 0 9px; border-left: 0; background: url("../assets/marcas/traco.svg") left bottom / 520px 9px no-repeat; }
+.op-dossie.op-agent .op-card:nth-child(2) { background-position-x: -150px; }
+.op-dossie.op-agent .op-card:nth-child(3) { background-position-x: -300px; }
+
+/* condições: etiqueta de canto irregular */
+.op-dossie.op-agent .op-cond { border-radius: 16px 13px 17px 12px / 14px 17px 12px 16px; }
+
+/* diário: folha solta, com a pauta desenhada */
+.op-dossie.op-agent prose-mirror { border-color: transparent; border-radius: 3px 16px 5px 14px / 14px 4px 16px 5px; background: #1a1517; box-shadow: 0 0 0 1px var(--op-line-soft), 0 4px 14px rgba(0, 0, 0, .35); }

@@ -8,6 +8,8 @@
 import { SYSTEM_ID, ATRIBUTOS, PERICIAS, EXECUCAO, CUSTO_CIRCULO } from '../config.mjs';
 import { CONDICAO } from '../automation/condicoes.mjs';
 import { combatenteDe, acoesDoTurno, planejar, execucaoDo, quadradosLivres, _teste as _acoes } from '../automation/acoes.mjs';
+import { fonteDoItem, fontesDoAtor, alternarLuz, alternarLuzRapida, ofuscar, travaOfuscar } from '../automation/luz.mjs';
+import { animarBarras } from './interface.mjs';
 
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? ''));
 /** Número com sinal: +5, +0, −2. */
@@ -117,8 +119,11 @@ function blocoFicha(token) {
 		linha = [`VD ${s.vd ?? '—'}`, `Defesa ${s.defesaTotal ?? s.defesa ?? '—'}`];
 		bars = barra('pv', s.pv, 'PV');
 	}
-	const conds = [...a.statuses].map(id => CONDICAO[id]).filter(Boolean).slice(0, 8)
-		.map(c => `<img src="${c.img}" alt="${esc(c.nome)}" title="${esc(c.nome)}">`).join('');
+	const todas = [...a.statuses].map(id => CONDICAO[id]).filter(Boolean);
+	const MAX_CONDS = 8;
+	const sobra = todas.slice(MAX_CONDS);
+	const conds = todas.slice(0, MAX_CONDS).map(c => `<img src="${c.img}" alt="${esc(c.nome)}" title="${esc(c.nome)}">`).join('')
+		+ (sobra.length ? `<span class="op-hud__conds-mais" title="${esc(sobra.map(c => c.nome).join(', '))}">+${sobra.length}</span>` : '');
 	return `<div class="op-hud__ficha">
 		<button type="button" class="op-hud__retrato" data-hud="ficha" aria-label="Abrir a ficha de ${esc(a.name)}"><img src="${esc(img)}" alt=""></button>
 		<div class="op-hud__ident">
@@ -135,6 +140,43 @@ function blocoAcoes(token) {
 		<i class="fa-solid ${icone}" aria-hidden="true"></i><span>${nome}</span></button>`;
 	return `<div class="op-hud__acoes" role="group" aria-label="Ações do turno">
 		${pip('padrao', 'Padrão', 'fa-circle-dot')}${pip('movimento', 'Movimento', 'fa-shoe-prints')}${pip('reacao', 'Reação', 'fa-shield-halved')}</div>`;
+}
+
+/**
+ * Luz: só para quem tem uma fonte. Com uma fonte, acende/apaga direto; com várias, abre a gaveta "Luz".
+ * Com a lanterna tática acesa, aparece o Ofuscar (ação de movimento).
+ */
+function blocoLuz(token) {
+	const fontes = fontesDoAtor(token.actor);
+	if (!fontes.length) return '';
+	const acesa = token.document.getFlag(SYSTEM_ID, 'luz');
+	const item = acesa ? token.actor.items.get(acesa.item) : null;
+	const f = fonteDoItem(item ?? fontes[0]);
+	const varias = fontes.length > 1;
+	const rotulo = acesa ? (item?.name ?? 'Luz acesa') : varias ? 'Luz' : fontes[0].name;
+	const dica = acesa ? `Apagar: ${rotulo}` : varias ? 'Escolher o que acender' : `Acender: ${rotulo}`;
+	let html = `<button type="button" class="op-hud__pip op-hud__luz-btn ${acesa ? 'is-acesa' : ''}" data-hud="luz" aria-pressed="${!!acesa}" title="${esc(dica)} (tecla L)">
+		<i class="fa-solid ${f?.icone ?? 'fa-lightbulb'}" aria-hidden="true"></i><span>${esc(rotulo)}</span>${varias && !acesa ? '<i class="fa-solid fa-caret-up op-hud__luz-mais" aria-hidden="true"></i>' : ''}</button>`;
+	if (acesa?.fonte === 'lanterna') {
+		const trava = travaOfuscar(token.document);
+		html += `<button type="button" class="op-hud__pip op-hud__ofuscar ${trava ? 'is-travado' : ''}" data-hud="ofuscar" ${trava ? 'aria-disabled="true"' : ''} title="${esc(trava ?? 'Ofuscar o alvo marcado (ação de movimento)')}">
+			<i class="fa-solid fa-sun" aria-hidden="true"></i><span>Ofuscar</span></button>`;
+	}
+	return `<div class="op-hud__luz" role="group" aria-label="Luz">${html}</div>`;
+}
+
+/** Gaveta "Luz": cada fonte do agente, com o estado. */
+function conteudoLuz(token) {
+	const acesa = token.document.getFlag(SYSTEM_ID, 'luz');
+	const itens = fontesDoAtor(token.actor);
+	if (!itens.length) return '<p class="op-hud__vazio">Nada que ilumine.</p>';
+	return `<div class="op-hud__itens">${itens.map(i => {
+		const f = fonteDoItem(i);
+		const ligado = acesa?.item === i.id;
+		const alcance = `${String(f.luz.dim).replace('.', ',')} m${f.luz.angle < 360 ? ' em cone' : ' em volta'}`;
+		return `<button type="button" class="op-hud__item ${ligado ? 'is-acesa' : ''}" data-hud="luz-item" data-item="${i.id}" aria-pressed="${ligado}" title="${ligado ? 'Clique para apagar' : 'Clique para acender'} · botão direito abre a ficha do item">
+			<img src="${esc(i.img)}" alt=""><span class="op-hud__item-txt"><strong>${esc(i.name)}</strong><small>${esc(alcance)}</small></span><span class="op-hud__canto">${ligado ? 'Acesa' : 'Apagada'}</span></button>`;
+	}).join('')}</div>`;
 }
 
 const CATS = [
@@ -198,6 +240,7 @@ function blocoTurno(token) {
 /** Conteúdo da gaveta aberta. */
 function conteudoGaveta(token) {
 	const a = token.actor;
+	if (gaveta === 'luz') return conteudoLuz(token);
 	if (gaveta === 'pericias') {
 		if (a.type === 'agente') {
 			const s = a.system;
@@ -216,6 +259,7 @@ function conteudoGaveta(token) {
 	const itens = itensDa(cat, a);
 	if (!itens.length) return '<p class="op-hud__vazio">Nada aqui.</p>';
 	const combatente = combatenteDe(token.document);
+	const luzAcesa = token.document.getFlag(SYSTEM_ID, 'luz')?.item;
 	return `<div class="op-hud__itens">${itens.map(i => {
 		const s = i.system;
 		let meta = ''; let canto = '';
@@ -223,7 +267,8 @@ function conteudoGaveta(token) {
 		else if (i.type === 'ritual') { meta = `${s.circulo}º círculo · ${EXECUCAO[s.execucao] ?? ''}`; canto = `${s.custo ?? CUSTO_CIRCULO[s.circulo] ?? 1} ${a.system.semSanidade ? 'PD' : 'PE'}`; }
 		else if (i.type === 'poder') { meta = [EXECUCAO[s.execucao], s.usos?.max ? `${s.usos.valor}/${s.usos.max}` : ''].filter(Boolean).join(' · '); canto = s.custo ? `${s.custo} ${a.system.semSanidade ? 'PD' : 'PE'}` : ''; }
 		else { meta = s.quantidade > 1 ? `×${s.quantidade}` : ''; }
-		const el = i.type === 'ritual' && s.elemento ? ` op-el--${s.elemento}` : '';
+		if (i.id === luzAcesa) canto = 'Acesa';
+		const el = (i.type === 'ritual' && s.elemento ? ` op-el--${s.elemento}` : '') + (i.id === luzAcesa ? ' is-acesa' : '');
 		// Não cabe nas ações que sobram: aparece travado (o mestre continua podendo usar).
 		const plano = combatente && game.settings.get(SYSTEM_ID, 'limiteAcoes') ? planejar(combatente, execucaoDo(i)) : { ok: true };
 		const trava = !plano.ok ? ` is-bloqueado" aria-disabled="true` : '';
@@ -246,9 +291,12 @@ export function desenhar() {
 		document.body.append(raiz);
 	}
 	raiz.dataset.token = token.id;
-	const cat = CATS.find(c => c.id === gaveta);
-	raiz.innerHTML = `${gaveta ? `<div class="op-hud__gaveta" role="region" aria-label="${cat?.nome}"><header><h3>${cat?.nome}</h3><button type="button" data-hud="fechar" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></header><div class="op-hud__gaveta-corpo">${conteudoGaveta(token)}</div></div>` : ''}
-		<div class="op-hud__barra">${blocoFicha(token)}${blocoAcoes(token)}${blocoCats(token)}${blocoPassos(token)}${blocoTurno(token)}</div>`;
+	// A gaveta "Luz" some se o agente deixou de ter mais de uma fonte.
+	if (gaveta === 'luz' && fontesDoAtor(token.actor).length < 2) gaveta = null;
+	const nomeGaveta = gaveta === 'luz' ? 'Luz' : CATS.find(c => c.id === gaveta)?.nome;
+	raiz.innerHTML = `${gaveta ? `<div class="op-hud__gaveta" role="region" aria-label="${nomeGaveta}"><header><h3>${nomeGaveta}</h3><button type="button" data-hud="fechar" aria-label="Fechar"><i class="fa-solid fa-xmark"></i></button></header><div class="op-hud__gaveta-corpo">${conteudoGaveta(token)}</div></div>` : ''}
+		<div class="op-hud__barra">${blocoFicha(token)}${blocoAcoes(token)}${blocoLuz(token)}${blocoCats(token)}${blocoPassos(token)}${blocoTurno(token)}</div>`;
+	animarBarras(`hud:${token.id}`, raiz, '.op-hud__bar-trilho > span');
 	// Fica logo acima da barra de macros do Foundry.
 	const hotbar = document.getElementById('hotbar')?.getBoundingClientRect();
 	raiz.style.bottom = `${hotbar && hotbar.height ? Math.max(window.innerHeight - hotbar.top + 8, 8) : 12}px`;
@@ -281,6 +329,26 @@ async function aoClicar(ev) {
 			await item.usar({ event: ev });
 			break;
 		}
+		case 'luz': {
+			const acesa = token.document.getFlag(SYSTEM_ID, 'luz');
+			const fontes = fontesDoAtor(actor);
+			if (acesa) await alternarLuzRapida(token.document);
+			else if (fontes.length === 1) await alternarLuz(token.document, fontes[0]);
+			else gaveta = gaveta === 'luz' ? null : 'luz';
+			break;
+		}
+		case 'luz-item': {
+			const item = actor.items.get(el.dataset.item);
+			if (item) await alternarLuz(token.document, item);
+			gaveta = null;
+			break;
+		}
+		case 'ofuscar': {
+			// Fora do combate, só marca a ação de movimento aqui (como as armas).
+			const fora = !combatenteDe(token.document);
+			if ((await ofuscar(actor, token.document)) && fora) gastar(token, 'movimento');
+			break;
+		}
 		case 'pericia': await actor.rolarPericia(el.dataset.k, { event: ev }); break;
 		case 'atributo': await actor.rolarAtributo(el.dataset.k, { event: ev }); break;
 		case 'encerrar': await game.combat?.nextTurn(); break;
@@ -289,7 +357,7 @@ async function aoClicar(ev) {
 }
 
 function aoBotaoDireito(ev) {
-	const el = ev.target.closest('[data-hud="usar"]');
+	const el = ev.target.closest('[data-hud="usar"], [data-hud="luz-item"]');
 	if (!el) return;
 	ev.preventDefault();
 	const token = canvas.tokens.get(raiz.dataset.token);
@@ -299,7 +367,7 @@ function aoBotaoDireito(ev) {
 export function registrarHud() {
 	const sempre = () => agendar();
 	for (const h of ['controlToken', 'canvasReady', 'updateCombat', 'deleteCombat', 'createCombat', 'moveToken', 'createActiveEffect', 'deleteActiveEffect']) Hooks.on(h, sempre);
-	const doToken = (doc) => { if (raiz && (doc?.id === raiz.dataset.token || doc?.parent?.id === canvas.tokens.get(raiz?.dataset.token)?.actor?.id)) agendar(); };
+	const doToken = (doc) => { if (raiz && doc?.id === raiz.dataset.token) agendar(); };
 	Hooks.on('updateToken', doToken);
 	Hooks.on('updateActor', (actor) => { if (raiz && canvas.tokens.get(raiz.dataset.token)?.actor === actor) agendar(); });
 	for (const h of ['createItem', 'updateItem', 'deleteItem']) Hooks.on(h, (item) => { if (raiz && canvas.tokens.get(raiz.dataset.token)?.actor === item.parent) agendar(); });

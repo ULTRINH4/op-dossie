@@ -1,6 +1,6 @@
 <div class="op-criacao__frame">
 	<nav class="op-criacao__steps" aria-label="Etapas">
-		<p class="op-eyebrow">Ficha de recrutamento</p>
+		<p class="op-eyebrow">Etapas</p>
 		<ol>
 			{{#each etapas}}
 			<li>
@@ -35,7 +35,7 @@
 		</label>
 		{{#if (gt partidas.length 1)}}
 		<section class="op-block">
-			<h3 class="op-block__title">Ponto de partida</h3>
+			<h3 class="op-block__title"><span>Ponto de partida</span></h3>
 			<div class="op-options">
 				{{#each partidas}}
 				<label class="op-option {{#if checked}}is-checked{{/if}}">
@@ -77,7 +77,7 @@
 
 		{{#if idade}}
 		<section class="op-block">
-			<h3 class="op-block__title">Idade</h3>
+			<h3 class="op-block__title"><span>Idade</span></h3>
 			<label class="op-field op-field--short">
 				<span class="op-field__label">Faixa etária</span>
 				<select name="faixa" data-campo="faixa">{{#each idade.faixas}}<option value="{{id}}" {{#if sel}}selected{{/if}}>{{nome}}</option>{{/each}}</select>
@@ -96,7 +96,7 @@
 
 		{{#if interesse}}
 		<section class="op-block">
-			<h3 class="op-block__title">Interesse pessoal</h3>
+			<h3 class="op-block__title"><span>Interesse pessoal</span></h3>
 			<div class="op-interesse-add op-interesse-add--criacao">
 				<select name="interesseTipo" data-campo="interesseTipo" aria-label="Tipo de interesse">{{#each interesse.tipos}}<option value="{{id}}" {{#if sel}}selected{{/if}}>{{nome}}</option>{{/each}}</select>
 				<input type="text" name="interesseNome" value="{{interesse.nome}}" placeholder="Quem ou o quê (ex.: irmã Clara, oficina, xadrez)" aria-label="Detalhe do interesse" autocomplete="off">
@@ -106,7 +106,7 @@
 		{{/if}}
 
 		<section class="op-block">
-			<h3 class="op-block__title">O que isso dá na criação</h3>
+			<h3 class="op-block__title"><span>O que isso dá na criação</span></h3>
 			<ul class="op-gains">{{#each ganhos}}<li>{{this}}</li>{{/each}}</ul>
 		</section>
 
@@ -188,7 +188,7 @@
 		<h2 tabindex="-1">Perícias</h2>
 		{{#if fixas.length}}
 		<section class="op-block">
-			<h3 class="op-block__title">Da classe</h3>
+			<h3 class="op-block__title"><span>Da classe</span></h3>
 			{{#each fixas}}
 			<div class="op-fixa" role="radiogroup" aria-label="{{rotulo}}">
 				<span class="op-fixa__label">{{rotulo}}</span>
@@ -203,7 +203,7 @@
 		{{/if}}
 		<section class="op-block">
 			<div class="op-block__row">
-				<h3 class="op-block__title">Treinadas</h3>
+				<h3 class="op-block__title"><span>Treinadas</span></h3>
 				<span class="op-count">{{livres.marcadas}} de {{livres.conta}} livres</span>
 			</div>
 			<div class="op-skillgrid">
@@ -225,7 +225,7 @@
 		{{#if veterano}}
 		<section class="op-block">
 			<div class="op-block__row">
-				<h3 class="op-block__title">Grau de treinamento: Veterano</h3>
+				<h3 class="op-block__title"><span>Grau de treinamento: Veterano</span></h3>
 				<span class="op-count">{{veterano.marcadas}} de {{veterano.conta}}</span>
 			</div>
 			<div class="op-pills">
@@ -238,7 +238,7 @@
 		{{#if expert}}
 		<section class="op-block">
 			<div class="op-block__row">
-				<h3 class="op-block__title">Grau de treinamento: Expert</h3>
+				<h3 class="op-block__title"><span>Grau de treinamento: Expert</span></h3>
 				<span class="op-count">{{expert.marcadas}} de {{expert.conta}}</span>
 			</div>
 			<div class="op-pills">
@@ -280,11 +280,11 @@
 		</dl>
 		<div class="op-attrline">{{#each revisao.atributos}}<span><b>{{abv}}</b> {{v}}</span>{{/each}}</div>
 		<section class="op-block">
-			<h3 class="op-block__title">Perícias</h3>
+			<h3 class="op-block__title"><span>Perícias</span></h3>
 			<ul class="op-taglist">{{#each revisao.pericias}}<li>{{nome}} <small>{{grau}}</small></li>{{/each}}</ul>
 		</section>
 		<section class="op-block">
-			<h3 class="op-block__title">Fica para a ficha</h3>
+			<h3 class="op-block__title"><span>Fica para a ficha</span></h3>
 			<ul class="op-gains">{{#each revisao.depois}}<li>{{this}}</li>{{/each}}</ul>
 		</section>
 		{{/if}}

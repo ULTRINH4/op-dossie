@@ -1,3 +1,10 @@
+{{#if limitado}}
+<section class="op-restrito" aria-label="Acesso restrito">
+	<p class="op-restrito__selo">Acesso restrito</p>
+	<p class="op-restrito__texto">O restante deste dossiê exige autorização.</p>
+	<div class="op-restrito__tarjas" aria-hidden="true">{{#each tarjas}}<i></i>{{/each}}</div>
+</section>
+{{else}}
 <nav class="op-sheet-tabs tabs" data-group="primary" role="tablist" aria-label="Seções da ficha">
 	{{#each tabList}}
 	<button type="button" role="tab" class="op-sheet-tab {{#if active}}active{{/if}}" data-action="tab" data-group="primary" data-tab="{{id}}" aria-selected="{{active}}">
@@ -5,3 +12,4 @@
 	</button>
 	{{/each}}
 </nav>
+{{/if}}

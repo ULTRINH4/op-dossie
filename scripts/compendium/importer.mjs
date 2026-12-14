@@ -8,7 +8,9 @@ import {
 	armaToItem, protecaoToItem, equipamentoToItem, ameacaToActor
 } from './convert.mjs';
 
-const CONVERTER_VERSION = 5;
+import { trancarCompendios } from './mundo.mjs';
+
+const CONVERTER_VERSION = 7;
 const AVENTURA_PASTA = { vendeta: 'Vendeta Oculta', voo: 'Voo da Morte' };
 const ELEMENTO_PASTA = { sangue: 'Sangue', morte: 'Morte', conhecimento: 'Conhecimento', energia: 'Energia', medo: 'Medo' };
 const LIVRO_PASTA = { base: 'Livro de Regras', sah: 'Sobrevivendo ao Horror' };
@@ -136,6 +138,8 @@ export async function syncCompendiums({ force = false } = {}) {
 		stored[src.pack] = h;
 		report.push(`${pack.metadata.label}: ${n}`);
 	}
+	// Refeitos a cada versão: ficam trancados. O que o mestre cria vai para um compêndio do mundo.
+	await trancarCompendios(SOURCES.map(s => s.pack));
 	if (report.length) {
 		await game.settings.set(SYSTEM_ID, 'compendios', stored);
 		ui.notifications.info(`Dossiê: compêndios atualizados (${report.join(' · ')}).`);

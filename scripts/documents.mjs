@@ -161,7 +161,7 @@ export class OpItem extends Item {
 		}
 		if (this.type === 'ritual' && this.actor) {
 			const { conjurarRitual } = await import('./automation/conjurar.mjs');
-			return conjurarRitual(this.actor, this);
+			return conjurarRitual(this.actor, this, { event });
 		}
 		if (this.type === 'equipamento' && this.actor) {
 			const { usaDadoUso, usarComDadoUso } = await import('./automation/dado-uso.mjs');

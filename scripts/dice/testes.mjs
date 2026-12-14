@@ -8,13 +8,54 @@ import { gastarMunicao, resumoMunicao } from '../automation/municao.mjs';
 import { alvosAtuais, atorDoAlvo, nomeDoAlvo, htmlAlvos, attrAlvos } from '../automation/alvos.mjs';
 import { mostrarDados, gravarNoCartao, resultados, chaveFlag } from './no-cartao.mjs';
 import { REACOES, podeReagir, reagir, contraAtacar, defesaNoCartao, bonusEsquiva, rdBloqueio, rotuloDefesa } from '../automation/reacoes.mjs';
-import { formulaTeste, multiplicarDados } from './formulas.mjs';
+import { formulaTeste, multiplicarDados, abreAjustes } from './formulas.mjs';
+import { conferirPedidoDeDano } from '../rules/dano-pedido.mjs';
+import { multiplicadorDaResistencia } from '../rules/resistencia.mjs';
+import { textoLongo } from '../rules/ficha-visual.mjs';
+
+const CANAL = `system.${SYSTEM_ID}`;
 const esc = (t) => foundry.utils.escapeHTML(String(t ?? ''));
 
 // As fórmulas ficam em formulas.mjs (sem Foundry, com testes); continuam exportadas daqui para quem já importa.
 export { formulaTeste, multiplicarDados };
 
-/** Janela rápida de ajustes (Shift pula). */
+/**
+ * Texto comprido de cartão (ritual, poder, item) entra recolhido e abre no clique.
+ * Nada é guardado: quando a mensagem é redesenhada, volta recolhido.
+ */
+function recolherTexto(bloco) {
+	if (!textoLongo(bloco.innerHTML)) return;
+	bloco.classList.add('is-recolhido');
+	const botao = document.createElement('button');
+	botao.type = 'button';
+	botao.className = 'op-vermais';
+	botao.setAttribute('aria-expanded', 'false');
+	botao.textContent = 'Ler tudo';
+	botao.addEventListener('click', (ev) => {
+		ev.preventDefault(); ev.stopPropagation();
+		const aberto = !bloco.classList.toggle('is-recolhido');
+		botao.setAttribute('aria-expanded', String(aberto));
+		botao.textContent = aberto ? 'Recolher' : 'Ler tudo';
+	});
+	bloco.after(botao);
+	// Chat largo (destacado da barra): se o texto coube inteiro, não há o que abrir.
+	requestAnimationFrame(() => {
+		if (!bloco.isConnected || !bloco.offsetParent || !bloco.classList.contains('is-recolhido')) return;
+		if (bloco.scrollHeight <= bloco.clientHeight + 2) { bloco.classList.remove('is-recolhido'); botao.remove(); }
+	});
+}
+
+/** Preferência de cada pessoa: clicar rola na hora (Shift abre a janela) ou clicar abre a janela (Shift rola). */
+export function registrarConfigRolagem() {
+	game.settings.register(SYSTEM_ID, 'cliqueDireto', {
+		name: 'Rolar direto ao clicar',
+		hint: 'Só no seu computador. Ligado: clicar numa perícia, atributo ou ataque rola na hora, e Shift+clique abre a janela de dados e bônus extras. Desligado: clicar abre a janela, e Shift+clique rola na hora.',
+		scope: 'client', config: true, type: Boolean, default: true
+	});
+}
+const cliqueDireto = () => game.settings.get(SYSTEM_ID, 'cliqueDireto') !== false;
+
+/** Janela rápida de ajustes (dados e bônus extras). */
 async function ajustes(titulo) {
 	return foundry.applications.api.DialogV2.wait({
 		window: { title: titulo, icon: 'fa-solid fa-dice-d20' },
@@ -23,7 +64,7 @@ async function ajustes(titulo) {
 		content: `<div class="op-roll-adj">
 			<label>Dados extras <input type="number" name="dados" value="0" step="1"></label>
 			<label>Bônus extra <input type="number" name="bonus" value="0" step="1"></label>
-			<p class="op-roll-adj__hint">Segure Shift ao clicar para rolar direto, sem esta janela.</p>
+			<p class="op-roll-adj__hint">${cliqueDireto() ? 'Sem Shift, o clique rola direto, sem esta janela.' : 'Segure Shift ao clicar para rolar direto, sem esta janela.'}</p>
 		</div>`,
 		buttons: [{
 			action: 'rolar', label: 'Rolar', icon: 'fa-solid fa-dice-d20', default: true,
@@ -39,12 +80,12 @@ async function ajustes(titulo) {
  * @param {number} o.dados    dados do atributo
  * @param {number} o.bonus    bônus fixo
  * @param {string} o.titulo
- * @param {Event} [o.event]   Shift pula a janela de ajustes
+ * @param {Event} [o.event]   decide se a janela de ajustes abre (ver abreAjustes em formulas.mjs)
  * @param {number} [o.dt]
  */
 export async function rolarTeste({ actor, dados, bonus = 0, titulo, event, dt = null, nota = '', extraFlags = {} }) {
 	let adj = { dados: 0, bonus: 0 };
-	if (!event?.shiftKey) {
+	if (abreAjustes(event, cliqueDireto())) {
 		const r = await ajustes(titulo);
 		if (!r) return null;
 		adj = r;
@@ -115,7 +156,7 @@ async function atacarDoCartao(card, event) {
 	const calc = actor.system.periciasCalc?.[pericia];
 	const attr = actor.system.atributos?.[calc?.atributo ?? (pericia === 'luta' ? 'for' : 'agi')]?.valor ?? 1;
 	let adj = { dados: 0, bonus: 0 };
-	if (!event?.shiftKey) {
+	if (abreAjustes(event, cliqueDireto())) {
 		const r = await ajustes(`Ataque com ${item.name}`);
 		if (!r) return null;
 		adj = r;
@@ -314,8 +355,13 @@ export function registrarBotoesChat() {
 	};
 	Hooks.on('createChatMessage', redesenhar);
 	Hooks.on('deleteChatMessage', redesenhar);
+	// Dano em alvo que o jogador não controla: o mestre conectado confere o cartão e aplica.
+	Hooks.once('ready', () => game.socket.on(CANAL, (msg) => {
+		if (msg?.acao === 'aplicarDano' && game.user.isActiveGM) atenderPedidoDeDano(msg).catch(err => console.error(`${SYSTEM_ID} | pedido de dano`, err));
+	}));
 	Hooks.on('renderChatMessageHTML', (message, html) => {
 		renderCartaoArma(message, html);
+		for (const bloco of html.querySelectorAll('.op-chatcard__text')) recolherTexto(bloco);
 		if (message.flags?.[SYSTEM_ID] || html.querySelector('.op-chatcard, .op-attack')) {
 			html.classList.add('op-dossie', 'op-msg');
 			const el = html.querySelector('[class*="op-el--"]')?.className.match(/op-el--(\w+)/)?.[1];
@@ -408,10 +454,10 @@ export function registrarBotoesChat() {
 				: `<button type="button" data-mult="1"${dica}><i class="fa-solid fa-burst"></i> Aplicar ${total}${em}</button>
 				   <button type="button" data-mult="0.5">½</button><button type="button" data-mult="2">×2</button>`;
 			const atores = (dano.alvos ?? []).map(u => atorDoAlvo(u)).filter(Boolean);
-			const podeAplicar = !atores.length || atores.every(a => a.isOwner);
+			const podeAplicar = !atores.length || atores.every(a => a.isOwner) || podePedirAoMestre(message);
 			for (const b of bar.querySelectorAll('button')) {
-				travar(b, podeAplicar, `Só o mestre (ou quem controla o alvo) aplica.`);
-				b.addEventListener('click', () => aplicarNosSelecionados(total, Number(b.dataset.mult), cura ? null : dano.tipo, dano.alvos));
+				travar(b, podeAplicar, MOTIVO_TRAVA);
+				b.addEventListener('click', () => aplicarNosSelecionados(total, Number(b.dataset.mult), cura ? null : dano.tipo, dano.alvos, null, { origem: message, chave: null }));
 			}
 			html.querySelector('.message-content')?.append(bar);
 		}
@@ -431,16 +477,103 @@ function barraAplicar(total, dano, card = null) {
 		: `<button type="button" data-mult="1"${dica}><i class="fa-solid fa-burst"></i> Aplicar ${total}${em}</button>
 		   <button type="button" data-mult="0.5">½</button><button type="button" data-mult="2">×2</button>`;
 	const atores = (dano.alvos ?? []).map(u => atorDoAlvo(u)).filter(Boolean);
-	const podeAplicar = !atores.length || atores.every(a => a.isOwner);
+	const podeAplicar = !atores.length || atores.every(a => a.isOwner) || podePedirAoMestre(card);
 	for (const b of bar.querySelectorAll('button')) {
-		travar(b, podeAplicar, 'Só o mestre (ou quem controla o alvo) aplica.');
-		b.addEventListener('click', () => aplicarNosSelecionados(total, Number(b.dataset.mult), cura ? null : dano.tipo, dano.alvos, card));
+		travar(b, podeAplicar, MOTIVO_TRAVA);
+		b.addEventListener('click', () => aplicarNosSelecionados(total, Number(b.dataset.mult), cura ? null : dano.tipo, dano.alvos, card, { origem: card, chave: chaveFlag(dano.titulo) }));
+	}
+	// Ritual com resistência que mexe no dano: diz o que o Aplicar vai fazer com cada alvo.
+	const efeito = cura ? '' : card?.getFlag(SYSTEM_ID, 'ritual')?.resistencia;
+	if (efeito && (dano.alvos ?? []).length) {
+		const res = (dano.alvos ?? []).map(u => resultados(card).resist?.[chaveFlag(u)]);
+		const passaram = res.filter(r => r?.ok).length;
+		const faltam = res.filter(r => !r).length;
+		const partes = [];
+		if (passaram && multiplicadorDaResistencia(efeito, { ok: true }) !== 1) partes.push(`${passaram} ${passaram === 1 ? 'passou' : 'passaram'}: ${multiplicadorDaResistencia(efeito, { ok: true }) ? Math.floor(total / 2) : 'sem dano'}`);
+		if (faltam) partes.push(`${faltam} sem resistência rolada ${faltam === 1 ? 'sofre' : 'sofrem'} o dano inteiro`);
+		if (partes.length) {
+			const nota = document.createElement('p');
+			nota.className = 'op-apply__nota';
+			nota.textContent = `Aplicar: ${partes.join('; ')}. ½ e ×2 valem para todos.`;
+			bar.append(nota);
+		}
+	}
+	const feitos = card ? jaAplicados(card, chaveFlag(dano.titulo)).map(u => nomeDoAlvo(u)).filter(Boolean) : [];
+	if (feitos.length) {
+		const nota = document.createElement('p');
+		nota.className = 'op-apply__nota';
+		nota.textContent = `Já aplicado em: ${feitos.join(', ')}.`;
+		bar.append(nota);
 	}
 	return bar;
 }
 
+const MOTIVO_TRAVA = 'Só quem rolou (com o mestre conectado), o mestre ou quem controla o alvo aplica.';
+
+/** Quem rolou o dano pode pedir ao mestre conectado que aplique nos alvos do cartão. */
+function podePedirAoMestre(message) {
+	return !!message && controlaFalante(message) && !!game.users.activeGM;
+}
+
+/** Aplica dano ou cura num personagem que este usuário controla. */
+async function aplicarEm(a, uuid, total, mult, tipo, card) {
+	if (mult < 0) return a.curar(Math.abs(total));
+	// Ritual com resistência: no botão Aplicar, quem passou sofre metade ou nada. ½ e ×2 são do mestre e não olham o teste.
+	if (mult === 1 && uuid && card) {
+		const m = multiplicadorDaResistencia(card.getFlag(SYSTEM_ID, 'ritual')?.resistencia, resultados(card).resist?.[chaveFlag(uuid)]);
+		if (m !== 1) ui.notifications.info(`${a.name} passou na resistência: ${m ? 'metade do dano' : 'sem dano'}.`);
+		mult = m;
+		if (!mult) return 0;
+	}
+	const rd = uuid && card ? rdBloqueio(card, uuid) : 0;
+	const valor = Math.max(Math.floor(total * mult) - rd, 0);
+	if (rd) ui.notifications.info(`${a.name} bloqueou: RD ${rd} contra este ataque.`);
+	return a.aplicarDano(valor, tipo, { semSom: !!card });
+}
+
+/** O dano de um cartão, como o mestre o lê: do resultado gravado (chave) ou da rolagem da mensagem. */
+function danoDoCartao(message, chave) {
+	if (chave) return resultados(message).danos?.[chave] ?? null;
+	const d = message.getFlag(SYSTEM_ID, 'dano');
+	return d && message.rolls?.length ? { ...d, total: message.rolls[0].total } : null;
+}
+
+/** Alvos em que o dano deste cartão já foi aplicado (chave do dano; "rolagem" para a mensagem de rolagem solta). */
+const CHAVE_SOLTA = 'rolagem';
+function jaAplicados(message, chave) {
+	const feitos = resultados(message).aplicado?.[chave || CHAVE_SOLTA] ?? {};
+	return Object.values(feitos).filter(Boolean);
+}
+/** Marca no cartão que o dano foi aplicado no alvo, para um segundo clique de jogador não repetir. */
+async function marcarAplicado(message, chave, uuid) {
+	if (!message || !uuid || !message.canUserModify(game.user, 'update')) return;
+	await message.update({ [`flags.${SYSTEM_ID}.resultados.aplicado.${chave || CHAVE_SOLTA}.${chaveFlag(uuid)}`]: uuid });
+}
+
+/** No computador do mestre: confere o pedido contra o cartão e aplica. O total vem do cartão, não do pedido. */
+async function atenderPedidoDeDano(msg) {
+	const message = game.messages.get(msg.id);
+	const user = game.users.get(msg.de);
+	if (!message || !user) return;
+	const dano = danoDoCartao(message, msg.chave);
+	const falante = ChatMessage.getSpeakerActor(message.speaker);
+	const conf = conferirPedidoDeDano(msg, {
+		existe: !!dano, cura: dano?.tipo === 'cura', alvos: dano?.alvos ?? [], aplicados: jaAplicados(message, msg.chave),
+		controlaFalante: falante ? falante.testUserPermission(user, 'OWNER') : message.author?.id === user.id
+	});
+	if (!conf.ok) return console.warn(`${SYSTEM_ID} | pedido de dano de ${user.name} recusado: ${conf.motivo}`);
+	const cura = dano.tipo === 'cura';
+	for (const uuid of conf.alvos) {
+		const a = atorDoAlvo(uuid);
+		if (!a) continue;
+		// Marca antes de aplicar: um pedido repetido que chegue no meio não passa.
+		await marcarAplicado(message, msg.chave, uuid);
+		await aplicarEm(a, uuid, dano.total, Number(msg.mult), cura ? null : dano.tipo, msg.chave ? message : null);
+	}
+}
+
 /** Aplica nos alvos do cartão; sem alvos, nos tokens selecionados; sem nada, no próprio personagem. */
-async function aplicarNosSelecionados(total, mult, tipo, alvos = [], card = null) {
+async function aplicarNosSelecionados(total, mult, tipo, alvos = [], card = null, { origem = null, chave = null } = {}) {
 	// [ator, uuid do alvo no cartão]; o uuid serve para achar o Bloqueio escolhido contra este ataque.
 	const doCartao = (alvos ?? []).map(u => [atorDoAlvo(u), u]).filter(([a]) => a);
 	const tokens = canvas?.tokens?.controlled ?? [];
@@ -448,12 +581,16 @@ async function aplicarNosSelecionados(total, mult, tipo, alvos = [], card = null
 		: tokens.length ? tokens.map(t => [t.actor, null]).filter(([a]) => a)
 			: (game.user.character ? [[game.user.character, null]] : []);
 	if (!actors.length) return ui.notifications.warn('Marque um alvo (tecla T) ou selecione um token para aplicar.');
+	// Alvos do cartão que este usuário não controla vão como pedido ao mestre conectado.
+	const pedir = [];
 	for (const [a, uuid] of actors) {
-		if (!a.isOwner) { ui.notifications.warn(`Só o mestre aplica em ${a.name}.`); continue; }
-		if (mult < 0) { await a.curar(Math.abs(total)); continue; }
-		const rd = uuid && card ? rdBloqueio(card, uuid) : 0;
-		const valor = Math.max(Math.floor(total * mult) - rd, 0);
-		if (rd) ui.notifications.info(`${a.name} bloqueou: RD ${rd} contra este ataque.`);
-		await a.aplicarDano(valor, tipo, { semSom: !!card });
+		if (a.isOwner) { await aplicarEm(a, uuid, total, mult, tipo, card); if (uuid) await marcarAplicado(origem, chave, uuid); continue; }
+		// Pedido ao mestre vale uma vez por alvo; para repetir de propósito, o mestre aplica.
+		if (uuid && origem && jaAplicados(origem, chave).includes(uuid)) { ui.notifications.warn(`Já aplicado em ${a.name}. Para repetir, peça ao mestre.`); continue; }
+		if (uuid && podePedirAoMestre(origem)) pedir.push([a, uuid]);
+		else ui.notifications.warn(uuid ? `Só o mestre aplica em ${a.name}, e ele precisa estar conectado.` : `Só o mestre aplica em ${a.name}. Marque o alvo (tecla T) antes de rolar o dano para o pedido ir ao mestre.`);
 	}
+	if (!pedir.length) return;
+	game.socket.emit(CANAL, { acao: 'aplicarDano', id: origem.id, chave, mult, alvos: pedir.map(([, u]) => u), de: game.user.id });
+	ui.notifications.info(`${mult < 0 ? 'Cura enviada' : 'Dano enviado'} ao mestre: ${pedir.map(([a]) => a.name).join(', ')}.`);
 }
