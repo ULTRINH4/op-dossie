@@ -83,6 +83,21 @@ poderes, rituais, armas, proteções e equipamentos) com os números do Livro de
   animação própria, pausa dos efeitos pelo mestre
   e alucinações para quem está com a Sanidade baixa ou zerada.
 
+## Novidades da 0.9.2
+
+**Cada jogador escolhe o visual das suas fichas de agente.** Abra uma ficha e use o menu na barra de título. A escolha fica salva para você nesse mundo e vale para todos os agentes que abrir. Os outros jogadores mantêm suas próprias escolhas, mesmo quando abrem o mesmo personagem.
+
+| Modelo | Como a ficha aparece |
+| --- | --- |
+| **Arquivo** (padrão) | Folhas claras, coluna azul-petróleo e marcas de tinta. |
+| **Original preta** | O fundo escuro e os carimbos da ficha clássica. |
+| **Terminal** | Recursos no topo e perícias em até três colunas nas janelas largas. |
+| **Grimório** | Tons de ameixa e dourado, com retrato e recursos à direita nas janelas largas. |
+
+Na aba **Perícias**, busque pelo nome ou pelo atributo. Digite `percepcao` para encontrar Percepção sem usar acentos ou `AGI` para ver as perícias de Agilidade. Ative **Treinadas** para ocultar as destreinadas. O contador mostra quantas ficaram visíveis. Pressione **Esc** para limpar a busca.
+
+A legenda no fim da lista explica os graus de treino, o asterisco de treino obrigatório e o sinal de penalidade de carga. A troca de modelo preserva os valores e as regras do personagem.
+
 ## Novidades da 0.9.1
 
 Tudo o que mudou desde a 0.7.0.
