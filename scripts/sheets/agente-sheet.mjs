@@ -20,6 +20,25 @@ import { porMarcas, porEtiqueta } from './documento.mjs';
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
+const MODELOS = new Map([
+	['arquivo', 'Arquivo'],
+	['preta', 'Original preta'],
+	['terminal', 'Terminal'],
+	['grimorio', 'Grimório']
+]);
+
+function aplicarModelo(janela, modelo) {
+	janela.dataset.modelo = modelo;
+	janela.classList.toggle('is-topo', modelo === 'terminal' || janela.dataset.limitada === 'true');
+	const seletor = janela.querySelector('.op-modelo');
+	if (seletor) seletor.value = modelo;
+}
+
+function modeloAtual() {
+	const id = game.user.getFlag(SYSTEM_ID, 'modeloFicha');
+	return MODELOS.has(id) ? id : 'arquivo';
+}
+
 const TPL = `systems/${SYSTEM_ID}/templates/sheet`;
 const GRAU_SEQ = [0, 5, 10, 15];
 const ALVOS_PASSIVO = { ...ALVOS_BONUS, ...Object.fromEntries(Object.entries(PERICIAS).map(([k, p]) => [k, p.nome])) };
@@ -101,6 +120,31 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	async _renderFrame(options) {
 		const frame = await super._renderFrame(options);
 		porEtiqueta(frame, { texto: 'Dossiê', id: this.document.id, sigilo: true });
+		const seletor = document.createElement('select');
+		seletor.className = 'op-modelo';
+		seletor.setAttribute('aria-label', 'Modelo da ficha de agente');
+		seletor.title = 'Modelo das suas fichas de agente';
+		for (const [id, nome] of MODELOS) seletor.add(new Option(nome, id));
+		frame.querySelector('.window-title')?.after(seletor);
+		seletor.addEventListener('pointerdown', ev => ev.stopPropagation());
+		seletor.addEventListener('change', async ev => {
+			ev.stopPropagation();
+			const modelo = seletor.value;
+			const atualizar = id => {
+				for (const janela of document.querySelectorAll('.op-dossie.op-agent[data-modelo]')) aplicarModelo(janela, id);
+			};
+			atualizar(modelo);
+			seletor.disabled = true;
+			try {
+				await game.user.setFlag(SYSTEM_ID, 'modeloFicha', modelo);
+			} catch (erro) {
+				atualizar(modeloAtual());
+				ui.notifications.error('Não foi possível salvar o modelo da ficha.');
+				console.error(erro);
+			} finally {
+				seletor.disabled = false;
+			}
+		});
 		return frame;
 	}
 
@@ -170,7 +214,7 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			const g = GRAUS[p.grau] ?? GRAUS[0];
 			return {
 				key, label: def.livre && p.nome ? `${def.nome} (${p.nome})` : def.nome, livre: !!def.livre, nome: p.nome ?? '',
-				attr: ATRIBUTOS[def.atributo].abv, degree: p.grau, degreeLabel: g.nome, degreeShort: g.curto,
+				atributoNome: ATRIBUTOS[def.atributo].nome, attr: ATRIBUTOS[def.atributo].abv, degree: p.grau, degreeLabel: g.nome, degreeShort: g.curto,
 				untrained: p.grau === 0, total: c.total, mod: p.bonus, trainedOnly: !!def.treinada, load: !!def.carga
 			};
 		});
@@ -281,11 +325,53 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 		return ctx;
 	}
 
+	// Filtro local à janela. Sobrevive às novas renderizações após uma rolagem ou edição.
+	#busca = '';
+	#treinadas = false;
+
+	#ligarIndice() {
+		const aba = this.element.querySelector('.op-tab-body[data-tab="skills"]');
+		const indice = aba?.querySelector('.op-indice');
+		if (!indice) return;
+		const campo = indice.querySelector('input');
+		const filtro = indice.querySelector('button');
+		const linhas = aba.querySelectorAll('.op-skill');
+		const normalizar = texto => texto.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim();
+		const atualizar = () => {
+			const termo = normalizar(this.#busca);
+			let visiveis = 0;
+			for (const linha of linhas) {
+				linha.hidden = (this.#treinadas && linha.classList.contains('is-untrained'))
+					|| !normalizar(linha.dataset.busca).includes(termo);
+				if (!linha.hidden) visiveis++;
+			}
+			filtro.setAttribute('aria-pressed', String(this.#treinadas));
+			indice.querySelector('[role="status"]').textContent = visiveis + ' de ' + linhas.length;
+			aba.querySelector('.op-sem-resultado').hidden = visiveis > 0;
+		};
+		campo.value = this.#busca;
+		campo.oninput = () => { this.#busca = campo.value; atualizar(); };
+		campo.onchange = ev => ev.stopPropagation();
+		campo.onkeydown = ev => {
+			if (ev.key === 'Enter') ev.preventDefault();
+			if (ev.key === 'Escape' && campo.value) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				this.#busca = campo.value = '';
+				atualizar();
+			}
+		};
+		filtro.onclick = () => { this.#treinadas = !this.#treinadas; atualizar(); };
+		atualizar();
+	}
+
 	_onRender(context, options) {
 		super._onRender(context, options);
+		this.#ligarIndice();
 		this.element.classList.toggle('is-editing', this.#editando && this.isEditable);
 		// Quem só vê o cabeçalho (permissão limitada) fica com ele no topo: não há abas para pôr ao lado.
-		this.element.classList.toggle('is-topo', !!this.document.limited);
+		this.element.dataset.limitada = String(!!this.document.limited);
+		aplicarModelo(this.element, modeloAtual());
 		// A afinidade (NEX 50%) dá a cor e o desenho dos detalhes; sem afinidade, fica o vermelho.
 		// O NEX diz quanto o paranormal já vazou pela ficha. Quem só tem permissão limitada vê o documento limpo.
 		const s = this.document.system;

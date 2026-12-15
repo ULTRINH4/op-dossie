@@ -54,7 +54,8 @@
     "styles/efeitos.css",
     "styles/criacao.css",
     "styles/faixa.css",
-    "styles/hud.css"
+    "styles/hud.css",
+    "styles/arquivo.css"
   ],
   "languages": [
     {

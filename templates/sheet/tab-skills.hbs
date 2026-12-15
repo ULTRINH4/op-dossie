@@ -1,8 +1,16 @@
 <section class="tab op-tab-body {{tab.cssClass}}" data-group="primary" data-tab="skills">
-	<p class="op-hint">Clique no nome para rolar.{{#if edit}} Clique no grau para subir o treino; botão direito volta.{{else}}{{#if editable}} O grau de treino muda no modo de edição (o lápis no topo).{{/if}}{{/if}}</p>
+	<div class="op-indice">
+		<label><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+			<input type="search" autocomplete="off" placeholder="Buscar perícia ou atributo" aria-label="Buscar perícia ou atributo">
+		</label>
+		<button type="button" aria-pressed="false"><i class="fa-solid fa-check" aria-hidden="true"></i> Treinadas</button>
+		<span role="status"></span>
+	</div>
+	<p class="op-hint">Clique no nome para rolar.{{#if edit}} Clique no grau para aumentar o treino ou use o botão direito para diminuir.{{else}}{{#if editable}} Use o lápis para editar o treino.{{/if}}{{/if}}</p>
+	<p class="op-sem-resultado" hidden>Nenhuma perícia encontrada. Revise a busca ou o filtro.</p>
 	<ul class="op-skills">
 		{{#each skills}}
-		<li class="op-skill {{#if untrained}}is-untrained{{/if}}" data-key="{{key}}">
+		<li class="op-skill {{#if untrained}}is-untrained{{/if}}" data-key="{{key}}" data-busca="{{label}} {{attr}} {{atributoNome}}">
 			{{#if (and livre ../edit)}}
 			<input class="op-skill__freename" type="text" name="system.pericias.{{key}}.nome" value="{{nome}}" placeholder="Perícia livre" aria-label="Nome da perícia livre">
 			<button type="button" class="op-skill__dice" data-action="rolarPericia" aria-label="Rolar"><i class="fa-solid fa-dice-d20" aria-hidden="true"></i></button>
@@ -20,4 +28,8 @@
 		</li>
 		{{/each}}
 	</ul>
+	<footer class="op-legenda">
+		<span><b>T</b> Treinado</span><span><b>V</b> Veterano</span><span><b>E</b> Expert</span>
+		<span><strong>*</strong> Exige treino</span><span><strong>+</strong> Penalidade de carga</span>
+	</footer>
 </section>

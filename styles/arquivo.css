@@ -1,0 +1,257 @@
+/* Arquivo de campo. A capa azul envolve as folhas internas do agente. */
+.op-dossie.application:is(.op-agent:where([data-modelo="arquivo"]),.op-item,.op-threat,.op-criacao) {
+	--op-papel: url("../assets/marcas/relevo.svg") right -130px bottom -100px / 520px auto no-repeat,
+		var(--op-grao), linear-gradient(120deg,#f6efde,#ede2c9);
+	--op-bg: #162e35;
+	--op-bg-deep: #0d222a;
+	--op-surface: #203c44;
+	--op-surface-2: #2c4c52;
+	--op-line-soft: #314d52;
+	--op-line: #496367;
+	--op-line-mid: #496367;
+	--op-line-strong: #8aa2a0;
+	--op-line-hover: #a7bfbb;
+	--op-ink: #fff3d9;
+	--op-ink-2: #e0e3d9;
+	--op-ink-3: #b0c7c6;
+	--op-focus: #ffcb76;
+	--op-accent-text: #ff9985;
+	--op-tinta: #cab690;
+	--op-r-2: 4px;
+	font-variant-numeric: tabular-nums;
+}
+.op-dossie.application:is(.op-agent:where([data-modelo="arquivo"]),.op-item,.op-threat,.op-criacao) .window-header {
+	background: #0c2027;
+	border-bottom: 1px solid #b19362;
+}
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-marcas__coluna, .op-dossie.op-agent:where([data-modelo="arquivo"]):not(.is-topo) .op-marcas__coluna,
+.op-dossie.op-criacao .op-criacao__steps {
+	background: var(--op-grao), linear-gradient(155deg,#234750,#112d35 56%,#0b2028);
+}
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-head .op-eyebrow,
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-select__label,
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-attr__abv,
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-derived dt { color: #e8c690; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-bar__track::before { background: #50656a; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-stamp__up { background: var(--op-bg-deep); border-color: #c89869; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-ident__chip { font-weight: 500; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-sheet-tabs { background: #0d222a; padding-inline: 10px; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-sheet-tab {
+	font: 600 var(--op-fs-6)/1.3 var(--op-font-head);
+	letter-spacing: .045em; color: #d8e3de; justify-content: center;
+	flex: 1 0 auto; padding-block: 10px; margin-right: -7px; --inclina: 11px;
+}
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-sheet-tab.active,
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-sheet-tab.active::before { background: #f3ead4; color: #18383c; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-sheet-tab.active::after { height: 3px; background: #a43825; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-sheet-tab.active:focus-visible::before { background: #f6d899; }
+
+/* A tinta escura só se aplica ao miolo. Mantém as cores de afinidade nas marcas. */
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .tab.op-tab-body {
+	--op-bg: #f3ead4;
+	--op-bg-deep: #e8dcc2;
+	--op-surface: #f9f3e4;
+	--op-surface-2: #e3d7ba;
+	--op-ink: #122f34;
+	--op-ink-hi: #0c2629;
+	--op-ink-2: #304347;
+	--op-ink-3: #535950;
+	--op-line-soft: #c9bea4;
+	--op-line: #b7aa8e;
+	--op-line-strong: #776f5b;
+	--op-line-mid: #a99d81;
+	--op-line-hover: #665f51;
+	--op-warn: #844916;
+	--op-accent-text: #932d22;
+	--op-danger: #992d21;
+	--op-focus: #9c3624;
+	--op-info: #1c556a;
+	--op-ok: #245e48;
+	--op-tinta: #655e4f;
+	color: var(--op-ink); color-scheme: light;
+	background: var(--op-papel);
+	background-blend-mode: soft-light, multiply, normal;
+	box-shadow: inset 5px 0 14px -9px #46331d75;
+}
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body :is(input,select,textarea) { color: var(--op-ink); }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body :is(input,textarea)::placeholder { color: var(--op-ink-3); opacity: 1; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body :is(.op-btn--primary,.op-section__head h2) { color: #fff8ea; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body .op-add { background: transparent; border: 1px dashed #85775f; border-radius: 3px; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body .op-add:hover { background: #fffbef; color: #812b22; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-row__main:hover::before { opacity: .12; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body prose-mirror { background: #fcf5e4; box-shadow: 0 1px 4px #54432040; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body .op-empty { font-style: italic; padding-block: 14px; }
+.op-dossie.op-agent .op-indice {
+	display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 7px;
+}
+.op-dossie.op-agent .op-indice label {
+	display: flex; align-items: center; flex: 1 1 190px; padding: 0 10px; gap: 9px;
+	border: 1px solid #a79b80; background: #fffaf0a8; color: #50605c; border-radius: 3px;
+}
+.op-dossie.op-agent .op-indice input {
+	all: unset; flex: 1; min-width: 0; height: 32px; font-size: var(--op-fs-4); cursor: text;
+}
+.op-dossie.op-agent .op-indice button {
+	all: unset; display: flex; align-items: center; gap: 7px; cursor: pointer;
+	border: 1px solid #796e57; padding: 0 12px; height: 32px; border-radius: 3px;
+	font: 600 var(--op-fs-5) var(--op-font-head); letter-spacing: .06em; text-transform: uppercase;
+}
+.op-dossie.op-agent .op-indice button:hover { background: #fffaec; }
+.op-dossie.op-agent .op-indice button[aria-pressed=true] { color: #fff6df; background: #1c4949; }
+.op-dossie.op-agent .op-indice :is(label:focus-within,button:focus-visible) { outline: 2px solid var(--op-focus); outline-offset: 1px; }
+.op-indice [role=status] { font: 700 var(--op-fs-3) var(--op-font-mono); min-width: 8ch; text-align: right; }
+.op-dossie.op-agent .op-skill[hidden] { display: none; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-skill {
+	min-height: 35px; border-bottom: 1px solid #66583c36; background-image: none;
+}
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-skill:not(.is-untrained)::before { background: #408479; opacity: .2; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-skill:is(:hover,:focus-within)::before,
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-skill:not(.is-untrained):hover::before { background: #cf9437; opacity: .32; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-skill .op-degree { opacity: 1; font-weight: 700; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-degree--g5 { background: #245657; color: #fff9e8; border-color: #245657; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-degree--g10 { background: #8d501e; color: #fff9e8; border-color: #8d501e; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-degree--g15 { background: #902f23; color: #fff9e8; border-color: #902f23; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-skill:not(.is-untrained) .op-skill__total { font-weight: 600; color: #174b49; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-skill .op-skill__attr { font-weight: 700; }
+@container op-app (min-width: 800px) and (max-width: 910px) {
+	.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-sheet-tab { padding-inline: 10px; font-size: var(--op-fs-5); }
+	.op-dossie.op-agent .op-skills { column-gap: 12px; }
+	.op-dossie.op-agent .op-skill { gap: 3px; }
+	.op-dossie.op-agent.is-editing .op-skills { grid-template-columns: 1fr; }
+}
+.op-dossie.op-item .op-ihead, .op-dossie.op-threat .op-threat__head {
+	background: var(--op-grao), linear-gradient(105deg,#284c50,#102831);
+	border-bottom: 3px double #c1a477;
+}
+.op-dossie.op-threat .op-threat-tests li { border-top: 2px solid #c3a26b; }
+.op-dossie.op-item .op-fields label, .op-dossie.op-criacao .op-detail__title { color: #e9cc95; }
+
+
+/* Em duas colunas, o papel fica sob as marcas de afinidade e as abas ficam transparentes. */
+@container op-app (min-width: 800px) {
+	.op-dossie.op-agent:where([data-modelo="arquivo"]):not(.is-topo) .op-marcas__pagina {
+		background: var(--op-papel); background-blend-mode: soft-light, multiply, normal;
+	}
+	.op-dossie.op-agent:where([data-modelo="arquivo"]):not(.is-topo) .window-content:has(.op-marcas__pagina) .tab.op-tab-body { background: transparent; }
+	.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-marcas__pagina .op-m--canto { opacity: .35; }
+	.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-marcas__pagina::before { display: none; }
+}
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body .op-resist__item.is-paranormal label { color: #614275; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body .op-cond img { background: #25454b; border-radius: 3px; padding: 2px; opacity: 1; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-tab-body .op-cond.is-on img { background: #892e25; }
+.op-dossie.op-agent .op-legenda {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;
+	margin-top: 18px; padding: 12px 4px; border-top: 3px double #96896a;
+	color: var(--op-ink-2); font-size: var(--op-fs-3);
+}
+.op-legenda span { display: inline-flex; gap: 5px; align-items: center; }
+.op-legenda b {
+	display: grid; place-items: center; width: 19px; height: 19px; border-radius: 50%;
+	background: #245657; color: #fff9e8; font: 700 var(--op-fs-1) var(--op-font-mono);
+}
+.op-legenda span:nth-child(2) b { background: #8d501e; }
+.op-legenda span:nth-child(3) b { background: #902f23; }
+.op-legenda strong { font: 600 var(--op-fs-7) var(--op-font-head); color: var(--op-warn); }
+.op-dossie.op-agent .op-indice button[aria-pressed=false]::before {
+	content: ""; width: 10px; height: 10px; border: 1px solid currentColor; border-radius: 2px;
+}
+.op-dossie.op-agent .op-indice button[aria-pressed=false] i { display: none; }
+.op-dossie.op-agent:where([data-modelo="arquivo"]) .op-head .op-eyebrow { letter-spacing: .075em; }
+
+/* Preferência do jogador, fora dos dados do ator. */
+.op-dossie.op-agent .window-header select.op-modelo {
+	flex: 0 0 auto; width: 126px; height: 25px; padding: 0 6px;
+	font: 600 15px "Barlow Condensed", sans-serif; color: var(--op-ink);
+	background: var(--op-surface); border: 1px solid var(--op-line-strong);
+	border-radius: 3px; cursor: pointer; color-scheme: dark;
+}
+.op-agent.minimized .op-modelo { display: none; }
+@container op-app (max-width: 830px) { .op-agent .op-pasta { display: none; } }
+.op-dossie.op-agent:not([data-modelo="arquivo"]) .op-indice label,
+.op-dossie.op-agent:not([data-modelo="arquivo"]) .op-indice button {
+	background: var(--op-surface); color: var(--op-ink); border-color: var(--op-line-strong);
+}
+.op-dossie.op-agent:not([data-modelo="arquivo"]) .op-indice input::placeholder { color: var(--op-ink-3); }
+.op-dossie.op-agent:not([data-modelo="arquivo"]) .op-indice button:is(:hover,[aria-pressed=true]) {
+	background: var(--op-surface-2); color: var(--op-focus); border-color: var(--op-focus);
+}
+
+/* Terminal: painel superior, grade técnica e marcadores retangulares. */
+.op-dossie.op-agent[data-modelo="terminal"] {
+	--op-bg: #0b191c; --op-bg-deep: #061215; --op-surface: #10282c; --op-surface-2: #1a393c;
+	--op-ink: #e1fff2; --op-ink-2: #b6d9d3; --op-ink-3: #96bbb7; --op-line: #315459;
+	--op-line-soft: #203d42; --op-line-strong: #477c7b; --op-focus: #74ffd3;
+	--op-font-body: "Courier Prime", monospace; --op-pincel: #14504b;
+	background: linear-gradient(#69ded009 1px,transparent 1px),linear-gradient(90deg,#69ded009 1px,transparent 1px),var(--op-bg);
+	background-size: 22px 22px;
+}
+.op-agent[data-modelo="terminal"] :is(.op-marcas,.op-sobra,.op-portrait::after) { display: none; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-head {
+	background: #0c2024; border-bottom: 1px solid #45736f; max-height: 47%; overflow: auto; flex-shrink: 0;
+}
+.op-dossie.op-agent[data-modelo="terminal"][data-limitada="true"] .op-head { max-height: none; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-foto { transform: none; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-portrait { background: #9bcabe; box-shadow: none; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-bar__track,
+.op-dossie.op-agent[data-modelo="terminal"] .op-bar__track span {
+	mask: repeating-linear-gradient(90deg,black 0 7px,transparent 7px 9px); border-radius: 0;
+}
+.op-dossie.op-agent[data-modelo="terminal"] .op-sheet-tabs { padding: 0; gap: 0; background: #061215; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-sheet-tab {
+	flex: 1 0 auto; justify-content: center; padding: 10px; margin: 0; clip-path: none;
+	border-right: 1px solid var(--op-line); background: transparent; color: var(--op-ink-2);
+	font: 600 var(--op-fs-5) var(--op-font-head);
+}
+.op-dossie.op-agent[data-modelo="terminal"] .op-sheet-tab::before,
+.op-dossie.op-agent[data-modelo="terminal"] .op-skill::before { display: none; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-sheet-tab i { display: inline; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-sheet-tab:is(.active,:hover,:focus-visible) { background: #80e5c5; color: #092527; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-skill { background: none; border-bottom: 1px solid var(--op-line); }
+.op-dossie.op-agent[data-modelo="terminal"] .op-skill:not(.is-untrained) { background: #123835; box-shadow: inset 3px 0 #63d9b2; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-skill:hover { background: #255052; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-degree { border-radius: 2px; }
+.op-dossie.op-agent[data-modelo="terminal"] :is(.op-skill__total,.op-eyebrow,.op-select__label) { color: var(--op-focus); }
+@container op-app (min-width: 960px) {
+	.op-agent[data-modelo="terminal"]:not(.is-editing) .op-skills { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 0 16px; }
+}
+
+/* Grimório: a lombada separa a página do retrato à direita. */
+.op-dossie.op-agent[data-modelo="grimorio"] {
+	--op-bg: #241b30; --op-bg-deep: #170f21; --op-surface: #34253f; --op-surface-2: #4b3558;
+	--op-line: #66506d; --op-line-soft: #493852; --op-line-strong: #a18575;
+	--op-ink: #fff2d9; --op-ink-2: #e4d4df; --op-ink-3: #c3afc9; --op-focus: #f6cc83;
+	--op-tinta: #d2b07e; --op-font-body: Georgia, serif; --op-pincel: #624072;
+}
+.op-dossie.op-agent[data-modelo="grimorio"] .op-marcas__pagina {
+	background: radial-gradient(ellipse at top,#58395066,transparent 70%),var(--op-grao);
+}
+.op-dossie.op-agent[data-modelo="grimorio"] .op-marcas__pagina::after { display: none; }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-marcas__coluna { background: linear-gradient(135deg,#432a45,#1c1325 70%); }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-sheet-tab { background: #604962; }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-sheet-tab.active::before { background: #432d4c; }
+.op-dossie.op-agent[data-modelo="grimorio"] :is(.op-sheet-tab.active,.op-ident__name,.op-skill__total,.op-eyebrow) { color: #f6d59b; }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-sheet-tab.active::after { background: #f6cc83; }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-foto { transform: none; }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-portrait { border: 3px double #d8b77e; background: #e3c89b; border-radius: 50% 50% 3px 3px; overflow: hidden; }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-portrait img { border-radius: 50% 50% 0 0; }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-skill:not(.is-untrained)::before { background: #885a91; }
+.op-dossie.op-agent[data-modelo="grimorio"] .op-tab-body { border: 3px double #90704f; margin: 6px; }
+@container op-app (min-width: 800px) {
+	.op-dossie.op-agent[data-modelo="grimorio"]:not(.is-topo) .window-content { grid-template-columns: minmax(0,1fr) 264px; }
+	.op-dossie.op-agent[data-modelo="grimorio"]:not(.is-topo) .op-head { grid-column: 2; border-left: 3px double #bb945f; }
+	.op-dossie.op-agent[data-modelo="grimorio"]:not(.is-topo) :is(.tab,.op-sheet-tabs) { grid-column: 1; }
+	.op-dossie.op-agent[data-modelo="grimorio"]:not(.is-topo) .op-marcas__coluna { left: auto; right: 0; width: 264px; }
+	.op-dossie.op-agent[data-modelo="grimorio"]:not(.is-topo) .op-marcas__pagina { left: 0; right: 264px; }
+}
+
+.op-dossie.op-agent[data-modelo="grimorio"] .op-sheet-tab,
+.op-dossie.op-agent[data-modelo="preta"] .op-sheet-tab {
+	font: 600 var(--op-fs-6) var(--op-font-head); flex: 1 0 auto; justify-content: center;
+}
+@container op-app (min-width: 800px) and (max-width: 925px) {
+	.op-dossie.op-agent:is([data-modelo="grimorio"],[data-modelo="preta"]) .op-sheet-tab {
+		padding-inline: 12px; font-size: var(--op-fs-5);
+	}
+}
+.op-dossie.op-agent[data-modelo="terminal"] .op-sheet-tab::after { display: none; }
+.op-dossie.op-agent[data-modelo="terminal"] .op-legenda { margin-top: 8px; padding-block: 6px; }
