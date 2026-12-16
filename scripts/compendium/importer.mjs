@@ -2,6 +2,7 @@
  * Preenche os compêndios do sistema a partir de data/fontes/*.json (e do bestiário em data/mesa/, só na versão da mesa).
  * Roda no mestre ativo quando o conteúdo muda (hash por compêndio).
  */
+import { imagemAtual } from './icones.mjs';
 import { SYSTEM_ID } from '../config.mjs';
 import {
 	ritualToItem, classeToItem, origemToItem, origemPoderToItem, poderToItem, trilhaToItem,
@@ -116,7 +117,9 @@ export async function syncCompendiums({ force = false } = {}) {
 		}
 		if (!loaded.length) continue;
 		const h = hash(loaded.map(l => l.text).join('\n'));
-		if (!force && stored[src.pack] === h) continue;
+		const atual = !force && stored[src.pack] === h;
+		const selo = 'atlas-' + src.pack;
+		if (atual && (src.pack === 'ameacas' || stored[selo] === 1)) continue;
 
 		const items = [];
 		const seen = new Set();
@@ -134,7 +137,9 @@ export async function syncCompendiums({ force = false } = {}) {
 				}
 			}
 		}
-		const n = await replacePackContents(pack, items, [...folders]);
+		// Mudanças só de arte não precisam excluir e recriar o compêndio.
+		const n = atual ? await atualizarIcones(pack, items) : await replacePackContents(pack, items, [...folders]);
+		if (src.pack !== 'ameacas') stored[selo] = 1;
 		stored[src.pack] = h;
 		report.push(`${pack.metadata.label}: ${n}`);
 	}
@@ -145,6 +150,26 @@ export async function syncCompendiums({ force = false } = {}) {
 		ui.notifications.info(`Dossiê: compêndios atualizados (${report.join(' · ')}).`);
 	}
 	return report;
+}
+
+async function atualizarIcones(pack, items) {
+	const index = await pack.getIndex();
+	const mudancas = [];
+	for (const { _id, img, type, system } of items) {
+		const anterior = index.get(_id)?.img;
+		if (anterior && anterior !== img && imagemAtual({ type, system, img: anterior }) === img) {
+			mudancas.push({ _id, img });
+		}
+	}
+	if (!mudancas.length) return 0;
+	const trancado = pack.locked;
+	if (trancado) await pack.configure({ locked: false });
+	try {
+		await CONFIG.Item.documentClass.updateDocuments(mudancas, { pack: pack.collection });
+	} finally {
+		if (trancado) await pack.configure({ locked: true });
+	}
+	return mudancas.length;
 }
 
 async function replacePackContents(pack, items, folderNames) {

@@ -1,3 +1,4 @@
+import { somExterno } from './banco-externo.mjs';
 /**
  * Alucinações de quem está com a Sanidade baixa ou zerada.
  * De tempo em tempo, só na tela daquele jogador: sussurros, batimentos, um vulto na borda do mapa,
@@ -104,10 +105,10 @@ const somDaMesa = (chave) => game.settings.get(SYSTEM_ID, 'sonsMesa')?.[chave];
 /** Toca um arquivo no canal de Interface com volume, lado e velocidade próprios. */
 async function tocarPerto(src, { volume, pan = 0, velocidade = 1 }) {
 	const ctx = game.audio?.interface;
-	if (!ctx || !game.settings.get(SYSTEM_ID, 'sons')) return;
+	if (!ctx || game.settings.get(SYSTEM_ID, 'efeitosPausados') || !game.settings.get(SYSTEM_ID, 'sons')) return;
 	let buffer = buffers.get(src);
 	if (!buffer) {
-		const resp = await fetch(src);
+		const resp = await fetch(foundry.utils.getRoute?.(src) ?? src);
 		buffer = await ctx.decodeAudioData(await resp.arrayBuffer());
 		buffers.set(src, buffer);
 	}
@@ -116,7 +117,7 @@ async function tocarPerto(src, { volume, pan = 0, velocidade = 1 }) {
 	fonte.buffer = buffer;
 	fonte.playbackRate.value = velocidade;
 	const ganho = ctx.createGain();
-	ganho.gain.value = volume;
+	ganho.gain.value = volume * (game.settings.get(SYSTEM_ID, 'volumeCena') ?? 1);
 	const lado = ctx.createStereoPanner();
 	lado.pan.value = pan;
 	fonte.connect(ganho).connect(lado).connect(ctx.gainNode ?? ctx.destination);
@@ -125,14 +126,15 @@ async function tocarPerto(src, { volume, pan = 0, velocidade = 1 }) {
 
 /** Baixo e de um lado só, como alguém falando perto do ouvido. Com SAN baixa, ainda mais baixo. */
 function sussurro() {
-	const src = somDaMesa('loucura') || `systems/${SYSTEM_ID}/sounds/loucura-${1 + Math.floor(Math.random() * 3)}.ogg`;
+	const faixa = !somDaMesa('loucura') && somExterno('loucura');
+	const src = somDaMesa('loucura') || faixa?.src || `systems/${SYSTEM_ID}/sounds/cena/loucura-${1 + Math.floor(Math.random() * 3)}.ogg`;
 	const volume = estado === 'baixa' ? entre(0.12, 0.22) : entre(0.25, 0.45);
-	return tocarPerto(src, { volume, pan: aleatorio([-1, 1]) * entre(0.6, 1), velocidade: entre(0.72, 1.05) });
+	return tocarPerto(src, { volume: volume * (faixa?.ganho ?? 1), pan: aleatorio([-1, 1]) * entre(0.6, 1), velocidade: entre(0.72, 1.05) });
 }
 
 /** O próprio coração, alto demais. */
 function batimento() {
-	const src = somDaMesa('coracao') || `systems/${SYSTEM_ID}/sounds/coracao-${2 + Math.floor(Math.random() * 2)}.ogg`;
+	const src = somDaMesa('coracao') || `systems/${SYSTEM_ID}/sounds/cena/coracao-${2 + Math.floor(Math.random() * 2)}.ogg`;
 	return tocarPerto(src, { volume: estado === 'baixa' ? entre(0.3, 0.45) : entre(0.45, 0.6), velocidade: entre(0.85, 1.1) });
 }
 

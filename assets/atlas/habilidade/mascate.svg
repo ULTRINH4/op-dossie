@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+<radialGradient id="base" cx="45%" cy="38%" r="68%"><stop stop-color="#72cdeb" stop-opacity=".33"/><stop offset="1" stop-color="#72cdeb" stop-opacity=".02"/></radialGradient>
+<linearGradient id="metal" x1=".2" x2=".7" y2="1"><stop stop-color="#fff8df"/><stop offset=".46" stop-color="#72cdeb"/><stop offset="1" stop-color="#72cdeb" stop-opacity=".76"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="52" fill="#0b1018"/><rect width="512" height="512" rx="52" fill="url(#base)"/>
+<g fill="none" stroke="#72cdeb" stroke-width="7" opacity=".73"><path d="M256 12 455 91 488 320 396 450 256 500 116 450 24 320 57 91Z"/></g>
+<g fill="#72cdeb" stroke="#72cdeb" stroke-width="4"><path transform="rotate(0 256 256)" d="M224 21h64l-32 14Z"/><path transform="rotate(90 256 256)" d="M224 21h64l-32 14Z"/><path transform="rotate(180 256 256)" d="M224 21h64l-32 14Z"/><path transform="rotate(270 256 256)" d="M224 21h64l-32 14Z"/></g>
+<g fill="none" stroke="#72cdeb" stroke-width="2" opacity=".24" transform="rotate(43 256 256)"><circle cx="256" cy="256" r="182"/><path d="M256 50 434 358H78ZM256 462 78 154H434Z"/></g>
+<g transform="translate(61 61) scale(0.76171875)" fill="url(#metal)" stroke="#0c1119" stroke-width="4" paint-order="stroke" stroke-linejoin="round"><path d="M208 95c-3.583 0-7.736 1.925-9.977 4.613-2.24 2.69-2.99 5.447-3.4 7.907-.82 4.92-.247 9.48.5 13.96.316 1.897.698 3.748 1.096 5.52h18.534c-.67-2.54-1.387-5.542-1.877-8.48-.35-2.093-.483-3.963-.53-5.52h87.305c-.046 1.557-.18 3.427-.53 5.52-.49 2.938-1.205 5.94-1.876 8.48h18.535c.4-1.772.78-3.623 1.097-5.52.747-4.48 1.32-9.04.5-13.96-.41-2.46-1.16-5.218-3.4-7.907C311.737 96.925 307.583 95 304 95h-96zm-105 16v18h50v-18h-50zm256 0v18h50v-18h-50zM96 145c-5 0-11.05 2.777-15.637 7.363C75.777 156.95 73 163 73 168v208c0 5 2.777 11.05 7.363 15.637C84.95 396.223 91 399 96 399h23V145H96zm41 0v254h238V145H137zm256 0v254h23c5 0 11.05-2.777 15.637-7.363C436.223 387.05 439 381 439 376V168c0-5-2.777-11.05-7.363-15.637C427.05 147.777 421 145 416 145h-23z"/></g></svg>

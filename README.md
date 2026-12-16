@@ -28,7 +28,7 @@ No Foundry, em **Sistemas de jogo → Instalar sistema**, cole o link do manifes
 https://github.com/ULTRINH4/op-dossie/releases/latest/download/system.json
 ```
 
-O sistema precisa dos módulos **Sequencer** e **JB2A** (versão gratuita), que fazem as animações. O Foundry oferece instalar os dois junto com o sistema e os mantém ativos em todo mundo do Dossiê. O JB2A é grande (cerca de 1,6 GB).
+O Dossiê requer três módulos. **Sequencer** e **JB2A** (versão gratuita) fazem as animações. **[PSFX](https://github.com/JimHPerry/psfx)** (0.20.0 ou superior) fornece os efeitos sonoros. O Foundry oferece instalar os três junto com o sistema. O JB2A ocupa cerca de 1,6 GB. Cada jogador pode desligar o áudio cinematográfico sem desativar o módulo.
 
 Ou baixe `op-dossie.zip` na [página de versões](https://github.com/ULTRINH4/op-dossie/releases) e descompacte
 dentro de `Data/systems/op-dossie`.
@@ -82,6 +82,15 @@ poderes, rituais, armas, proteções e equipamentos) com os números do Livro de
 - **Efeitos visuais e sonoros** (animações do Sequencer e do JB2A; esperam os dados do Dice So Nice), dez rituais com
   animação própria, pausa dos efeitos pelo mestre
   e alucinações para quem está com a Sanidade baixa ou zerada.
+
+## Novidades da 0.9.3
+
+**O PSFX 0.20.0 ou superior passou a ser obrigatório**, junto com Sequencer e JB2A. Ao atualizar, confira se os três módulos estão instalados. A biblioteca de áudio é instalada separadamente pelo Foundry.
+
+- **Ícones**. O catálogo público ganhou 680 ícones para itens, poderes, habilidades, classes, trilhas, origens e os 101 rituais. A ficha mantém as imagens personalizadas e os sigilos das animações.
+- **Som e efeitos**. Cada ritual tem sons de conjuração e impacto. Em **Sons da mesa**, o mestre pode ouvir as formas Normal, Discente e Verdadeira. Cada jogador pode ajustar o volume ou escolher o banco interno.
+- **Busca e filtros**. Encontre rituais por nome, elemento ou círculo. Filtre equipamentos em uso, condições ativas e habilidades com usos restantes.
+- **Correções**. A divisória dos modelos Arquivo e Original preta acompanha a cor da ficha. Os custos de rituais mostram PD nas mesas com Determinação.
 
 ## Novidades da 0.9.2
 
@@ -148,9 +157,9 @@ alguns números das fichas mudam. Se um item estiver marcado errado, ajuste "Sab
 ## Créditos
 
 - Ordem Paranormal RPG: Rafael Lange (Cellbit), Jambô Editora.
-- Efeitos sonoros: obras em domínio público (CC0), listadas em `sounds/CREDITS.md`.
+- O [PSFX de Peri](https://github.com/JimHPerry/psfx) tem licença própria para uso não comercial. Consulte os créditos do [banco interno](sounds/cena/README.md) e das [gravações originais](sounds/CREDITS.md).
 - Ícones de itens, rituais e origens: [game-icons.net](https://game-icons.net), feitos por Lorc, Delapouite e outros
-  artistas, sob licença CC BY 3.0 (lista completa em `assets/CREDITOS-ICONES.md`).
+  artistas, sob licença CC BY 3.0 ([coleção nova](assets/atlas/CREDITOS.md) e [coleção original](assets/CREDITOS-ICONES.md)).
 - Fontes: Barlow Condensed (The Barlow Project Authors) e Courier Prime (The Courier Prime Project Authors), sob a
   SIL Open Font License 1.1 (detalhes em `assets/tipografia/CREDITOS.md`).
 

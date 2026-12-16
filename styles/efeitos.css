@@ -197,3 +197,7 @@ body.op-anima .op-hud__item[class*="op-el--"]:hover img { transform: scale(1.1);
 	.op-bar .op-bar__track, .op-hud__bar .op-hud__bar-trilho, .op-conjurou { animation: none !important; }
 	.op-chatcard--entra .op-chatcard__head img { -webkit-mask-image: none; mask-image: none; }
 }
+
+.op-sons .op-amostra { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px; margin-bottom: 6px; }
+.op-sons .op-amostra select { min-width: 0; width: 100%; }
+.op-sons .op-amostra + small { color: var(--op-ink-3); line-height: 1.45; }

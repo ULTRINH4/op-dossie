@@ -40,7 +40,7 @@
 			<h2 class="op-block__title"><span>Habilidades</span></h2>
 			{{#each habilidades}}
 			<article class="op-ability">
-				<h3 class="op-ability__name">{{nome}} {{#if quando}}<span class="op-tag">{{quando}}</span>{{/if}}{{#if custo}} <span class="op-tag">{{custo}}</span>{{/if}}</h3>
+				<h3 class="op-ability__name">{{#if icone}}<img class="op-arte-habilidade" src="{{icone}}" alt="">{{/if}}{{nome}} {{#if quando}}<span class="op-tag">{{quando}}</span>{{/if}}{{#if custo}} <span class="op-tag">{{custo}}</span>{{/if}}</h3>
 				<div class="op-ability__text">{{{html}}}</div>
 			</article>
 			{{/each}}

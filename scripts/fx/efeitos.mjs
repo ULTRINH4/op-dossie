@@ -10,6 +10,7 @@
  */
 import { SYSTEM_ID } from '../config.mjs';
 import { worldRules } from '../rules/table-rules.mjs';
+import { ASSINATURAS } from './assinaturas.mjs';
 import { tocar, somDaArma, somDoAcerto } from './sons.mjs';
 import { planoDoRitual, limparSigilo, auraDoEfeito } from './rituais-fx.mjs';
 import { areaDoRitual, escolherArea, alvosNaArea, tracarArea } from './area.mjs';
@@ -59,15 +60,21 @@ const jb2aExiste = (k) => { try { return Sequencer.Database.entryExists(k); } ca
 
 /** Anima de 0 a 1 em `ms` e remove o objeto no fim. */
 function animar(obj, ms, passo) {
-	const camada = canvas.interface;
+	const camada = canvas.interface, ticker = canvas.app?.ticker;
+	if (!canvas.ready || !ticker || !camada || camada.destroyed) { obj.destroy({ children: true }); return; }
 	camada.addChild(obj);
 	const t0 = performance.now();
 	const tick = () => {
+		if (obj.destroyed || !canvas.ready || canvas.interface !== camada || !ligado()) {
+			ticker.remove(tick);
+			if (!obj.destroyed) obj.destroy({ children: true });
+			return;
+		}
 		const t = Math.min((performance.now() - t0) / ms, 1);
 		passo(t);
-		if (t >= 1) { canvas.app.ticker.remove(tick); obj.destroy({ children: true }); }
+		if (t >= 1) { ticker.remove(tick); obj.destroy({ children: true }); }
 	};
-	canvas.app.ticker.add(tick);
+	ticker.add(tick);
 }
 const easeOut = (t) => 1 - (1 - t) ** 3;
 
@@ -108,7 +115,9 @@ function corte(c, raio, cor, ms = 420) {
 	animar(g, ms, (t) => {
 		g.clear();
 		const fim = -Math.PI / 2 + Math.PI * easeOut(t);
-		g.lineStyle(6 * (1 - t) + 1, cor, 1 - t * 0.8);
+		g.lineStyle(11 * (1 - t) + 1, cor, .21 * (1 - t));
+		g.arc(0, 0, raio * .8, fim - .68, fim);
+		g.lineStyle(3.5 * (1 - t) + 1, cor, 1 - t * .8);
 		g.arc(0, 0, raio * 0.8, -Math.PI / 2, fim);
 	});
 }
@@ -134,7 +143,7 @@ function explosao(c, raio, cor, ms = 650) {
 
 /** Tremor curto no token. */
 function tremer(token) {
-	if (!completo() || !token?.mesh) return;
+	if (!ligado() || !completo() || !token?.mesh) return;
 	const mesh = token.mesh;
 	const x0 = mesh.position.x;
 	const t0 = performance.now();
@@ -179,7 +188,9 @@ function ritualTemRolagem(item, forma) {
 /** Plano do efeito (fx/rituais-fx.mjs) a partir do item e da forma conjurada. */
 function planoDe(item, forma, nAlvos, area = null) {
 	const s = item?.system ?? {};
-	return planoDoRitual({ id: s.fonte?.id, efeito: s.efeito, elemento: s.elemento, circulo: s.circulo, forma, alcance: s.alcance?.chave, alvo: s.alvo, nAlvos, area });
+	const plano = planoDoRitual({ id: s.fonte?.id, efeito: s.efeito, elemento: s.elemento, circulo: s.circulo, forma, alcance: s.alcance?.chave, alvo: s.alvo, nAlvos, area });
+	const id = Object.hasOwn(ASSINATURAS, s.fonte?.id) ? s.fonte.id : plano.proprio;
+	return { ...plano, ritual: id, familia: ASSINATURAS[id] ?? ASSINATURAS[plano.elemento] };
 }
 
 /** Marca da área enquanto o ritual é conjurado: o contorno acende e apaga onde o efeito vai cair. */
@@ -220,7 +231,7 @@ function explosaoDeArea(a, cor, p, ms = 1100) {
 /** Textura do sigilo do ritual, sem a moldura do ícone e em branco (a cor entra como tinta). Uma vez por arquivo. */
 const sigilos = new Map();
 function texturaDoSigilo(item) {
-	const src = item?.img ?? '';
+	const src = (item?.img ?? '').replace('/assets/atlas/ritual/', '/assets/sigilos/');
 	if (!/\/sigilos\/[^/]+\.svg$/.test(src)) return Promise.resolve(null);
 	if (!sigilos.has(src)) sigilos.set(src, (async () => {
 		const svg = limparSigilo(await (await fetch(src)).text());
@@ -257,6 +268,50 @@ function circuloJB2A(origem, j, p) {
 	seq.play();
 }
 
+// Um único desenho por fase. No modo reduzido ficam os sinais básicos do mapa.
+function assinatura(token, p, cor, preparando) {
+	if (!completo() || !p.familia || token.destroyed) return;
+	const tipo = p.familia;
+	const R = Math.max(token.w, token.h) * p.escala * (preparando ? .83 : .65);
+	const n = tipo === 'tempo' ? 12 : 15 + p.camadas * 4;
+	particulas(n, preparando ? 1230 : 750, (g, ps, t) => {
+		if (token.destroyed) return;
+		const { x, y } = token.center;
+		const u = preparando ? 1 - t : easeOut(t);
+		const brilho = Math.sin(Math.PI * t);
+		for (const q of ps) {
+			const r = R * (.38 + u * (.36 + .65 * q.r));
+			const a = q.a + t * (tipo === 'abismo' ? 6 : 1.35);
+			let X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r;
+			const l = R * (.035 + q.s * .09);
+			const tinta = q.i % 4 === 0 ? 0xfff4d8 : cor;
+			g.lineStyle(1.2 + q.s, tinta, brilho * .84);
+			if (tipo === 'tempo') {
+				const h = q.i * Math.PI / 6;
+				g.moveTo(x + Math.cos(h) * R, y + Math.sin(h) * R);
+				g.lineTo(x + Math.cos(h) * R * .86, y + Math.sin(h) * R * .86);
+				if (!q.i) { g.moveTo(x, y); g.lineTo(x + R * .79 * Math.cos(t * 7), y + R * .79 * Math.sin(t * 7)); }
+			} else if (tipo === 'raio') {
+				g.moveTo(X, Y); g.lineTo(X + l, Y - l); g.lineTo(X + l * .5, Y - l * .9); g.lineTo(X + l * 1.5, Y - l * 2);
+			} else if (['fogo','cura','luz','cinza'].includes(tipo)) {
+				Y = y + R * (q.r + .45 - 1.95 * t);
+				g.moveTo(X, Y - l); g.lineTo(X, Y + l);
+				if (tipo === 'cura' || tipo === 'luz') { g.moveTo(X - l, Y); g.lineTo(X + l, Y); }
+			} else if (['agua','dreno','carne'].includes(tipo)) {
+				g.beginFill(tinta, brilho * .5); g.drawCircle(X, Y + t * t * R * .42, l * .34); g.endFill();
+			} else if (tipo === 'rocha' || tipo === 'portal') {
+				g.moveTo(X, Y - l); g.lineTo(X + l * .64, Y); g.lineTo(X, Y + l); g.lineTo(X - l * .64, Y); g.lineTo(X, Y - l);
+			} else if (tipo === 'corte') {
+				g.moveTo(X - l, Y + l); g.lineTo(X + l, Y - l);
+			} else {
+				const arco = tipo === 'fios' ? .75 : tipo === 'vento' ? .49 : .18;
+				g.moveTo(X, Y);
+				g.quadraticCurveTo(X - Math.sin(a) * l, Y + Math.cos(a) * l, x + Math.cos(a + arco) * r, y + Math.sin(a + arco) * r);
+			}
+		}
+	});
+}
+
 /**
  * Primeira fase, ao conjurar: círculo do elemento no chão, sob quem conjura.
  * Rituais sem rolagem de dano ou cura disparam o impacto logo depois; os outros esperam a rolagem (efeitoDano).
@@ -266,8 +321,8 @@ function conjuracao(origem, item, forma, uuids, { semEsperar = false, area = nul
 	const el = p.elemento;
 	const cor = COR[el] ?? COR[''];
 	const raio = Math.max(origem.w, origem.h);
-	tocar(`conjurar:${el}`, { volume: p.volume });
-	if (p.camadas >= 3) setTimeout(() => tocar(`conjurar:${el}`, { volume: 0.5 }), 220);
+	tocar('conjurar:' + el, { volume: p.volume, ritual: p.ritual });
+	assinatura(origem, p, cor, true);
 
 	const j = JB2A_RITUAL[el];
 	if (temJB2A() && completo() && j && jb2aExiste(j.circulo)) circuloJB2A(origem, j, p);
@@ -285,7 +340,8 @@ function impactoEm(alvo, p, { escala = 1.6, atraso = 0, som = true } = {}) {
 	const cor = COR[el] ?? COR[''];
 	const raio = Math.max(alvo.w, alvo.h);
 	setTimeout(() => {
-		if (alvo.destroyed) return;
+		if (alvo.destroyed || !ligado()) return;
+		assinatura(alvo, p, cor, false);
 		if (temJB2A() && completo() && jb2aExiste(JB2A_IMPACTO.ritual)) {
 			const seq = new Sequence();
 			seq.effect().locally().file(JB2A_IMPACTO.ritual).atLocation(alvo).scaleToObject(escala * p.escala).filter('ColorMatrix', FILTRO_IMPACTO[el] ?? {});
@@ -297,7 +353,7 @@ function impactoEm(alvo, p, { escala = 1.6, atraso = 0, som = true } = {}) {
 		}
 		if (p.nivel >= 1) anel(alvo.center, raio * 0.8 * p.escala, cor, 700);
 		if (p.tremor) tremer(alvo);
-		if (som) tocar(`acerto:${el}`, { volume: p.volume });
+		if (som) tocar(`acerto:${el}`, { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 	}, atraso);
 }
 
@@ -357,8 +413,8 @@ const PROPRIOS = {
 				}
 			}), 180);
 			tremer(a);
-			tocar('acerto:sangue', { volume: p.volume });
-			tocar('corte-acerto', { atraso: 90, volume: 0.6 });
+			if (i === 0) tocar('acerto:sangue', { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
+			if (i === 0) tocar('corte-acerto', { atraso: 90, volume: 0.35 });
 		}, i * 140));
 	},
 
@@ -378,7 +434,7 @@ const PROPRIOS = {
 			});
 			tremer(a);
 		}
-		tocar('acerto:sangue', { volume: p.volume });
+		tocar('acerto:sangue', { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 		setTimeout(() => { if (!origem.destroyed) { anel(o, Math.max(origem.w, origem.h) * 0.8 * p.escala, cor, 800); anel(o, Math.max(origem.w, origem.h) * 0.6, COR_CURA, 900); tocar('cura'); } }, 1100);
 	},
 
@@ -403,7 +459,7 @@ const PROPRIOS = {
 				}
 			}), 400);
 		}
-		tocar('acerto:morte', { volume: p.volume });
+		tocar('acerto:morte', { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 	},
 
 	/** Um relógio se desenha em volta de quem conjura, os ponteiros disparam e travam. */
@@ -425,7 +481,7 @@ const PROPRIOS = {
 			g.lineStyle(5, 0xffffff, some); g.moveTo(c.x, c.y); g.lineTo(c.x + Math.cos(m) * R * 0.48, c.y + Math.sin(m) * R * 0.48);
 			if (t >= 0.6) { g.lineStyle(2, 0xffffff, (1 - (t - 0.6) / 0.4) * 0.8); g.drawCircle(c.x, c.y, R * (1 + (t - 0.6) * 0.5)); }
 		});
-		tocar('acerto:morte', { atraso: 1500, volume: p.volume });
+		tocar('acerto:morte', { ritual: p.ritual, nivel: p.nivel, atraso: 1500, volume: p.volume });
 	},
 
 	/** Arcos elétricos correm pelo alvo e saltam faíscas (soma ao raio do elemento). */
@@ -467,7 +523,7 @@ const PROPRIOS = {
 		// Quem vai junto (alvos marcados) some logo depois.
 		alvos.filter(a => a !== origem).forEach((a, i) => coluna(a.center, Math.max(a.w, a.h) * 0.6, 120 + i * 90));
 		tremer(origem);
-		tocar('acerto:energia', { volume: p.volume });
+		tocar('acerto:energia', { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 	},
 
 	/** Fios dourados se cruzam e formam uma trama cintilante sobre o alvo (ou diante de quem conjura). */
@@ -488,7 +544,7 @@ const PROPRIOS = {
 				}
 			});
 		}
-		tocar('acerto:conhecimento', { volume: p.volume });
+		tocar('acerto:conhecimento', { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 	},
 
 	/** Uma linha dourada varre o alvo de cima a baixo e o que fica atrás dela é apagado. */
@@ -507,7 +563,7 @@ const PROPRIOS = {
 				}
 			});
 		}
-		tocar('acerto:conhecimento', { volume: p.volume });
+		tocar('acerto:conhecimento', { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 	},
 
 	/** Névoa pálida toma a área e fica um tempo. */
@@ -522,7 +578,7 @@ const PROPRIOS = {
 			}
 			g.lineStyle(2, cor, 0.35 * vida); g.drawCircle(c.x, c.y, R);
 		});
-		tocar('acerto:medo', { volume: p.volume * 0.7 });
+		tocar('acerto:medo', { ritual: p.ritual, nivel: p.nivel, volume: p.volume * 0.7 });
 	},
 
 	/** Uma onda escura sai de quem conjura, a tela de todos escurece e quem está dentro estremece. */
@@ -538,7 +594,7 @@ const PROPRIOS = {
 			}
 		});
 		alvos.forEach((a, i) => setTimeout(() => { if (!a.destroyed) { tremer(a); anel(a.center, Math.max(a.w, a.h) * 0.7, cor, 600); } }, 250 + i * 80));
-		tocar('acerto:medo', { volume: p.volume });
+		tocar('acerto:medo', { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 		tocar('coracao', { atraso: 350, volume: 0.6 });
 	}
 };
@@ -549,7 +605,7 @@ const PROPRIOS = {
  * sem alvo marcado, só uma onda.
  */
 function impactoRitual(origem, item, forma, uuids, area = null) {
-	if (origem.destroyed) return;
+	if (origem.destroyed || !ligado()) return;
 	const alvos = uuids.map(tokenDoAlvo).filter(Boolean);
 	const p = planoDe(item, forma, alvos.length, area);
 	const el = p.elemento;
@@ -563,18 +619,18 @@ function impactoRitual(origem, item, forma, uuids, area = null) {
 	}
 	if (p.formato === 'area') {
 		explosaoDeArea(area, cor, p);
-		tocar(`acerto:${el}`, { volume: p.volume });
+		tocar(`acerto:${el}`, { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 		// Quem está dentro leva um impacto menor, em sequência, sem repetir o som.
 		alvos.forEach((a, i) => impactoEm(a, p, { escala: 1.2, atraso: 180 + i * 90, som: false }));
 		return;
 	}
 	if (p.formato === 'pessoal') { impactoEm(origem, p, { escala: 1.4 }); return; }
-	if (p.formato === 'pulso') { anel(origem.center, raio * 1.3 * p.escala, cor, 700); return; }
+	if (p.formato === 'pulso') { tocar('acerto:' + el, { ritual: p.ritual, nivel: p.nivel, volume: p.volume }); anel(origem.center, raio * 1.3 * p.escala, cor, 700); return; }
 	const j = JB2A_RITUAL[el];
 	const comJB2A = temJB2A() && completo() && j && jb2aExiste(j.projetil);
 	alvos.forEach((a, i) => {
 		const atraso = i * 120;
-		if (p.formato === 'toque') { impactoEm(a, p, { atraso }); return; }
+		if (p.formato === 'toque') { impactoEm(a, p, { atraso, som: i === 0 }); return; }
 		for (let n = 0; n < p.projeteis; n++) {
 			const saida = atraso + n * 150;
 			if (comJB2A) {
@@ -584,7 +640,7 @@ function impactoRitual(origem, item, forma, uuids, area = null) {
 				seq.play();
 			} else setTimeout(() => { if (!origem.destroyed && !a.destroyed) feixe(origem.center, a.center, cor, 520); }, saida);
 		}
-		impactoEm(a, p, { atraso: atraso + (comJB2A ? 550 : 330) });
+		impactoEm(a, p, { som: i === 0, atraso: atraso + (comJB2A ? 550 : 330) });
 	});
 }
 
@@ -807,7 +863,7 @@ function efeitoDano(message, d, cardId) {
 		const item = origem.actor?.items.get(f.ritual.itemId);
 		if (d.tipo === 'cura') {
 			const p = planoDe(item, f.ritual.forma, 0);
-			tocar('cura');
+			tocar('acerto:' + p.elemento, { ritual: p.ritual, nivel: p.nivel, volume: p.volume });
 			for (const a of (d.alvos ?? []).map(tokenDoAlvo).filter(Boolean)) anel(a.center, Math.max(a.w, a.h) * 0.7 * p.escala, COR_CURA, 800);
 			return;
 		}
@@ -831,7 +887,7 @@ function efeitoAtaque(message, at) {
 	const arma = origem.actor?.items.get(at.itemId);
 	const total = at.total ?? message.rolls?.[0]?.total ?? 0;
 	const tipo = arma?.system.tipo ?? 'corpo a corpo';
-	tocar(somDaArma(arma));
+	tocar(arma ? somDaArma(arma) : 'golpe');
 	const primeiro = at.alvos?.[0] ? tokenDoAlvo(at.alvos[0]) : null;
 	if (tipo === 'fogo' && primeiro && temJB2A() && completo() && jb2aExiste(JB2A_CLARAO)) {
 		new Sequence().effect().locally().file(JB2A_CLARAO).atLocation(origem).rotateTowards(primeiro).scaleToObject(1.2).play();
@@ -841,13 +897,9 @@ function efeitoAtaque(message, at) {
 		if (!alvo) continue;
 		const def = alvo.actor?.system.defesaTotal ?? alvo.actor?.system.defesa ?? 0;
 		const acertou = total >= def;
-		if (temJB2A() && completo()) {
-			const k = tipo === 'corpo a corpo' ? JB2A_ATAQUE.corpo : JB2A_ATAQUE[tipo] ?? JB2A_ATAQUE.fogo;
-			if (jb2aExiste(k)) {
-				const e = new Sequence().effect().locally().file(k).atLocation(origem);
-				if (tipo === 'corpo a corpo') e.stretchTo(alvo).missed(!acertou); else e.stretchTo(alvo).missed(!acertou);
-				e.play();
-			}
+		const k = tipo === 'corpo a corpo' ? JB2A_ATAQUE.corpo : JB2A_ATAQUE[tipo] ?? JB2A_ATAQUE.fogo;
+		if (temJB2A() && completo() && jb2aExiste(k)) {
+			new Sequence().effect().locally().file(k).atLocation(origem).stretchTo(alvo).missed(!acertou).play();
 		} else if (tipo === 'corpo a corpo') corte(alvo.center, Math.max(alvo.w, alvo.h), acertou ? 0xffffff : 0x777777);
 		else feixe(origem.center, acertou ? alvo.center : { x: alvo.center.x + alvo.w * 0.8, y: alvo.center.y - alvo.h * 0.6 }, acertou ? 0xffc36b : 0x8a8a8a, 380);
 		if (!acertou) { setTimeout(() => texto(alvo, 'Errou', 0xbdbdbd), 300); tocar('errou', { atraso: 250 }); }
@@ -856,6 +908,7 @@ function efeitoAtaque(message, at) {
 
 function efeitoPoder(message, p) {
 	const origem = tokenDoFalante(message);
+	if (origem) assinatura(origem, { familia: ASSINATURAS[p.elemento] ?? 'luz', escala: .85, camadas: 1 }, COR[p.elemento] ?? 0xe8e2d6, false);
 	if (origem) anel(origem.center, Math.max(origem.w, origem.h) * 0.8, COR[p.elemento] ?? 0xe8e2d6, 700);
 	tocar('poder');
 }
@@ -897,7 +950,8 @@ function mostrarDiferencas(actor, d, options = {}) {
 		if (d.pv > 0) {
 			tocar('cura');
 			mostra(esconder ? '+?' : `+${d.pv}`, COR_CURA);
-			if (temJB2A() && completo() && jb2aExiste(JB2A_CURA)) new Sequence().effect().locally().file(JB2A_CURA).atLocation(token).scaleToObject(1.4).play();
+			if (ligado()) assinatura(token, { familia: 'cura', escala: .8, camadas: 1 }, COR_CURA, false);
+			if (ligado() && temJB2A() && completo() && jb2aExiste(JB2A_CURA)) new Sequence().effect().locally().file(JB2A_CURA).atLocation(token).scaleToObject(1.4).play();
 		}
 		if (d.san) mostra(`${d.san > 0 ? '+' : '−'}${Math.abs(d.san)} SAN`, COR_SAN);
 		if (d.pd) mostra(`${d.pd > 0 ? '+' : '−'}${Math.abs(d.pd)} PD`, COR_PE);

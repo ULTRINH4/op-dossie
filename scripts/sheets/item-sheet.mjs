@@ -1,6 +1,7 @@
 /**
  * Fichas de item: editável (arma, proteção, equipamento, ritual, poder) e de leitura (classe, origem, trilha).
  */
+import { iconeAtlas } from '../compendium/atlas.mjs';
 import { trocarImagem } from './imagem.mjs';
 import { regraAtiva, tipoDoItem, usaDadoUso, rotuloDado, dadoInicial, ESCADA } from '../automation/dado-uso.mjs';
 import { SYSTEM_ID, ELEMENTOS, TIPOS_DANO, EXECUCAO, ALCANCE, DURACAO, EFEITO_RESISTENCIA, TIPOS_PODER } from '../config.mjs';
@@ -106,11 +107,11 @@ export class ItemSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 			if (item.type === 'classe') {
 				ctx.stats = [['PV', s.pv], ['PE', s.pe], ['SAN', s.san], ['PD', s.pd]].filter(([, f]) => f.inicial).map(([k, f]) => ({ k, a: f.inicial, b: f.porNivel }));
 				ctx.progressao = s.progressao.map(p => ({ quando: p.nex != null ? `${p.nex}%` : `Est. ${p.estagio}`, ganhos: p.ganhos.join(' · ') }));
-				ctx.habilidades = await Promise.all(s.habilidades.map(async h => ({ ...h, quando: h.nex != null ? `NEX ${h.nex}%` : h.estagio != null ? `Estágio ${h.estagio}` : '', html: await TE.enrichHTML(h.texto, { relativeTo: item }) })));
+				ctx.habilidades = await Promise.all(s.habilidades.map(async h => ({ ...h, icone: iconeAtlas('habilidade', h.nome), quando: h.nex != null ? `NEX ${h.nex}%` : h.estagio != null ? `Estágio ${h.estagio}` : '', html: await TE.enrichHTML(h.texto, { relativeTo: item }) })));
 				ctx.pericias = s.periciasFixas.map(p => p.replace('|', ' ou '));
 			}
 			if (item.type === 'origem') ctx.poderHTML = await TE.enrichHTML(s.poder.texto, { relativeTo: item });
-			if (item.type === 'trilha') ctx.habilidades = await Promise.all(s.habilidades.map(async h => ({ ...h, quando: h.nex != null ? (h.nex <= 5 ? `Estágio ${h.nex}` : `NEX ${h.nex}%`) : '', html: await TE.enrichHTML(h.texto, { relativeTo: item }) })));
+			if (item.type === 'trilha') ctx.habilidades = await Promise.all(s.habilidades.map(async h => ({ ...h, icone: iconeAtlas('habilidade', h.nome), quando: h.nex != null ? (h.nex <= 5 ? `Estágio ${h.nex}` : `NEX ${h.nex}%`) : '', html: await TE.enrichHTML(h.texto, { relativeTo: item }) })));
 		}
 		return ctx;
 	}

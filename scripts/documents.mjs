@@ -1,6 +1,7 @@
 /**
  * Documentos do sistema: Actor, Item e Combatant.
  */
+import { imagemAtual } from './compendium/icones.mjs';
 import { SYSTEM_ID, ATRIBUTOS, PERICIAS, TIPOS_DANO } from './config.mjs';
 import { rolarTeste, rolarAtaque, formulaTeste } from './dice/testes.mjs';
 import { penalidadeDados, modsCondicoes } from './automation/condicoes.mjs';
@@ -148,6 +149,11 @@ export class OpTokenDocument extends TokenDocument {
 }
 
 export class OpItem extends Item {
+	prepareBaseData() {
+		super.prepareBaseData();
+		this.img = imagemAtual(this);
+	}
+
 	/** Usar o item a partir da ficha: arma ataca, ritual conjura, o resto vai para o chat. */
 	async usar({ event } = {}) {
 		if (this.type === 'arma' && this.actor) {

@@ -1,10 +1,13 @@
 /**
- * Efeitos sonoros do Dossiê: gravações em domínio público (CC0),
- * na pasta sounds/ e listados em sounds/CREDITS.md. O mestre pode trocar qualquer som por um arquivo próprio
+ * Efeitos sonoros do Dossiê: gravações e efeitos CC0 editados por ação,
+ * na pasta sounds/ e listados em sounds/cena/README.md. O mestre pode trocar qualquer som por um arquivo próprio
  * em "Sons da mesa". Tocam no canal de Interface do Foundry (o volume de Interface controla tudo)
  * e cada cliente toca na própria máquina, a partir dos mesmos eventos dos efeitos visuais.
  */
 import { SYSTEM_ID } from '../config.mjs';
+
+import { somExterno } from './banco-externo.mjs';
+import { ASSINATURAS, RITUAIS_AUDIO } from './assinaturas.mjs';
 
 const PASTA = `systems/${SYSTEM_ID}/sounds`;
 
@@ -40,29 +43,29 @@ export const EVENTOS = {
 
 /** Variantes padrão em sounds/: um número (arquivos <evento>-1.ogg em diante) ou a lista dos nomes de arquivo. */
 const VARIANTES = {
-	'conhecimento-acerto': 3,
+	'conhecimento-acerto': 1,
 	'corte-acerto': 1,
 	'perfuracao-acerto': 1,
 	'tiro-acerto': 1,
-	'conhecimento-conjurar': 3,
+	'conhecimento-conjurar': 1,
 	'coracao': 3,
 	'cura': 3,
-	'energia-acerto': 3,
-	'energia-conjurar': 3,
+	'energia-acerto': 1,
+	'energia-conjurar': 1,
 	'errou': 3,
 	'flecha': 3,
 	'golpe': 3,
 	'golpe-acerto': 1,
 	'impacto': 1,
 	'loucura': 3,
-	'medo-acerto': 2,
-	'medo-conjurar': 2,
-	'morte-acerto': 3,
-	'morte-conjurar': 3,
+	'medo-acerto': 1,
+	'medo-conjurar': 1,
+	'morte-acerto': 1,
+	'morte-conjurar': 1,
 	'poder': 3,
 	'san-zero': 2,
-	'sangue-acerto': 3,
-	'sangue-conjurar': 3,
+	'sangue-acerto': 1,
+	'sangue-conjurar': 1,
 	'tiro-espingarda': 3,
 	'tiro-fuzil': 3,
 	'tiro-pistola': 3
@@ -77,6 +80,14 @@ export function registrarConfigSons() {
 		hint: 'Só no seu computador. Tiros, golpes, rituais e impactos. O volume segue o volume de Interface do Foundry.',
 		scope: 'client', config: true, type: Boolean, default: true
 	});
+	game.settings.register(SYSTEM_ID, 'sonsCinema', {
+		name: 'Áudio cinematográfico', hint: 'Usa a biblioteca de Peri. Desmarque para ouvir o banco interno. Arquivos escolhidos pelo mestre têm prioridade.',
+		scope: 'client', config: true, type: Boolean, default: true
+	});
+	game.settings.register(SYSTEM_ID, 'volumeCena', {
+		name: 'Volume dos efeitos do Dossiê', hint: 'Ajuste individual para ações, rituais e sanidade, além do volume de Interface.',
+		scope: 'client', config: true, type: Number, default: 0.8, range: { min: 0, max: 1, step: 0.05 }
+	});
 	game.settings.register(SYSTEM_ID, 'sonsMesa', { scope: 'world', config: false, type: Object, default: {} });
 	game.settings.registerMenu(SYSTEM_ID, 'sonsMenu', {
 		name: 'Sons da mesa', label: 'Escolher sons',
@@ -85,18 +96,23 @@ export function registrarConfigSons() {
 	});
 }
 
-const ligado = () => game.settings.get(SYSTEM_ID, 'sons') && game.settings.get(SYSTEM_ID, 'efeitos') !== 'desligado';
+const ligado = () => !game.settings.get(SYSTEM_ID, 'efeitosPausados') && game.settings.get(SYSTEM_ID, 'sons') && game.settings.get(SYSTEM_ID, 'efeitos') !== 'desligado';
 
 /** Arquivos de um evento: o escolhido pelo mestre ou os padrões do sistema. */
-function arquivos(chave, visitados = new Set()) {
+function arquivos(chave, ritual, visitados = new Set()) {
 	const proprio = game.settings.get(SYSTEM_ID, 'sonsMesa')?.[chave];
 	if (proprio) return [proprio];
+	const [el, fase] = chave.split('-');
+	if (fase === 'conjurar' || (fase === 'acerto' && Object.hasOwn(ASSINATURAS, el))) {
+		const id = Object.hasOwn(ASSINATURAS, ritual) ? ritual : Object.hasOwn(ASSINATURAS, el) ? el : 'medo';
+		return [PASTA + '/cena/' + id + '-' + fase + '.ogg'];
+	}
 	const n = VARIANTES[chave] ?? 0;
-	if (Array.isArray(n)) return n.map(f => `${PASTA}/${f}`);
-	if (n) return Array.from({ length: n }, (_, i) => `${PASTA}/${chave}-${i + 1}.ogg`);
+
+	if (n) return Array.from({ length: n }, (_, i) => `${PASTA}/cena/${chave}-${i + 1}.ogg`);
 	visitados.add(chave);
 	const r = RESERVA[chave];
-	return r && !visitados.has(r) ? arquivos(r, visitados) : [];
+	return r && !visitados.has(r) ? arquivos(r, ritual, visitados) : [];
 }
 
 /** Som do acerto: arma de fogo, ou o tipo de dano da arma (impacto, corte, perfuração). */
@@ -121,23 +137,103 @@ export function somDaArma(arma) {
 	return 'tiro-pistola';
 }
 
+// A memória de áudio é compartilhada entre prévias e jogadas. Limite em bytes de PCM.
+const cache = new Map();
+let bytes = 0;
+async function carregar(ctx, src) {
+	if (cache.has(src)) return cache.get(src);
+	const resp = await fetch(foundry.utils.getRoute?.(src) ?? src);
+	if (!resp.ok) throw new Error('Áudio indisponível: ' + src);
+	const buffer = await ctx.decodeAudioData(await resp.arrayBuffer());
+	if (!cache.has(src)) {
+		cache.set(src, buffer);
+		bytes += buffer.length * buffer.numberOfChannels * 4;
+		while (bytes > 32 * 1024 * 1024 && cache.size) {
+			const k = cache.keys().next().value, b = cache.get(k);
+			bytes -= b.length * b.numberOfChannels * 4;
+			cache.delete(k);
+		}
+	}
+	return buffer;
+}
+
+async function reproduzir(faixa, volume, limite, previa = false) {
+	const ctx = game.audio.interface;
+	const buffer = await carregar(ctx, faixa.src);
+	if (!previa && !ligado()) return;
+	if (ctx.state === 'suspended') await ctx.resume();
+	if (!previa && !ligado()) return;
+	const fonte = ctx.createBufferSource();
+	fonte.buffer = buffer;
+	const saida = ctx.createGain();
+	const t = ctx.currentTime, fim = t + Math.min(buffer.duration, limite);
+	const intensidade = volume * faixa.ganho;
+	saida.gain.setValueAtTime(intensidade, t);
+	if (buffer.duration > limite) {
+		saida.gain.setValueAtTime(intensidade, fim - Math.min(.65, limite * .32));
+		saida.gain.linearRampToValueAtTime(0, fim);
+	}
+	fonte.connect(saida).connect(ctx.gainNode ?? ctx.destination);
+	fonte.onended = () => { fonte.disconnect(); saida.disconnect(); };
+	fonte.start(t);
+	fonte.stop(fim);
+}
+
+async function tocarBanco(chave, ritual, nivel, volume, previa = false) {
+	const faixa = somExterno(chave, ritual, nivel);
+	if (!faixa) return false;
+	const preparando = chave.endsWith('-conjurar');
+	const limite = preparando ? 1.85 + nivel * .2 : 4.4;
+	try {
+		await reproduzir(faixa, volume, limite, previa);
+		if (faixa.acento) {
+			reproduzir(faixa.acento, volume * (nivel === 2 ? .36 : .24), .86, previa)
+				.catch(err => console.warn(SYSTEM_ID, 'Acento sonoro indisponível', err));
+		}
+		return true;
+	} catch (err) {
+		console.warn(SYSTEM_ID, 'Usando o banco interno', err);
+		return false;
+	}
+}
+
+
 const ultimos = new Map();
 /**
  * Toca um evento. Repetições do mesmo som em menos de 80 ms viram uma só (vários alvos no mesmo golpe).
  * Aceita também os nomes curtos "conjurar:<elemento>" e "acerto:<elemento>".
  */
-export function tocar(nome, { atraso = 0, volume = 0.8 } = {}) {
+export function tocar(nome, { atraso = 0, volume = 0.8, ritual = null, nivel = 0 } = {}) {
 	if (!ligado() || !game.audio?.interface) return;
 	const [base, el] = nome.split(':');
 	const chave = el ? `${el}-${base}` : nome;
-	const lista = arquivos(chave);
+	const lista = arquivos(chave, ritual);
 	if (!lista.length) return;
-	const agora = performance.now();
-	if (agora - (ultimos.get(chave) ?? 0) < 80) return;
-	ultimos.set(chave, agora);
 	const src = lista[Math.floor(Math.random() * lista.length)];
-	const toca = () => game.audio.play(src, { context: game.audio.interface, volume }).catch(err => console.warn(`${SYSTEM_ID} | som ${src}`, err));
-	if (atraso) setTimeout(toca, atraso); else toca();
+	const toca = async () => {
+		if (!ligado() || !game.audio?.interface) return;
+		const agora = performance.now();
+		const grupo = ritual ? chave + ':' + ritual : chave;
+		if (agora - (ultimos.get(grupo) ?? -Infinity) < 80) return;
+		ultimos.set(grupo, agora);
+		const ganho = Math.min(1, volume * (game.settings.get(SYSTEM_ID, 'volumeCena') ?? 1));
+		if (!ganho) return;
+		if (!game.settings.get(SYSTEM_ID, 'sonsMesa')?.[chave] && await tocarBanco(chave, ritual, nivel, ganho)) return;
+		if (!ligado()) return;
+		try {
+			await game.audio.play(src, { context: game.audio.interface, volume: ganho });
+		} catch (err) {
+			console.warn(SYSTEM_ID, src, err);
+			if (ritual && src.includes('/cena/')) {
+				const reserva = arquivos(chave)[0];
+				if (reserva && reserva !== src && ligado()) {
+					try { await game.audio.play(reserva, { context: game.audio.interface, volume: ganho }); }
+					catch (erro) { console.warn(SYSTEM_ID, reserva, erro); }
+				}
+			}
+		}
+	};
+	if (atraso) setTimeout(toca, atraso); else return toca();
 }
 
 /* --- Sons da mesa (mestre) -------------------------------------------------- */
@@ -151,7 +247,7 @@ export class SonsDaMesa extends ApplicationV2 {
 		window: { title: 'Sons da mesa', icon: 'fa-solid fa-volume-high', resizable: true },
 		position: { width: 560, height: 640 },
 		form: { handler: SonsDaMesa.#salvar, closeOnSubmit: true },
-		actions: { ouvir: SonsDaMesa.#ouvir, procurar: SonsDaMesa.#procurar, limpar: SonsDaMesa.#limpar }
+		actions: { amostra: SonsDaMesa.#amostra, ouvir: SonsDaMesa.#ouvir, procurar: SonsDaMesa.#procurar, limpar: SonsDaMesa.#limpar }
 	};
 
 	async _renderHTML() {
@@ -169,8 +265,18 @@ export class SonsDaMesa extends ApplicationV2 {
 		const div = document.createElement('div');
 		div.className = 'op-sons__body';
 		div.innerHTML = `<label class="op-sons__pausa"><input type="checkbox" name="__pausar" ${game.settings.get(SYSTEM_ID, 'efeitosPausados') ? 'checked' : ''}>
-			<span><strong>Pausar efeitos visuais da mesa</strong><small>Animações de ritual e de ataque param para todos, por cima da escolha de cada jogador. Números de dano e sons continuam.</small></span></label>
+			<span><strong>Pausar efeitos e sons da mesa</strong><small>Suspende novos efeitos e sons do Dossiê para todos. Os números de dano continuam visíveis.</small></span></label>
 			<p class="op-sons__intro">Deixe em branco para usar o som do sistema. Os arquivos escolhidos precisam estar na pasta de dados do Foundry para que os jogadores também ouçam.</p>
+			<section class="op-sons__grupo">
+				<h3>Ouvir rituais do sistema</h3>
+				<label>Forma <select class="op-forma-audio"><option value="0">Normal</option><option value="1">Discente</option><option value="2">Verdadeira</option></select></label>
+				<div class="op-amostra">
+					<select aria-label="Ritual da prévia">${Object.entries(RITUAIS_AUDIO).map(([id, nome]) => '<option value="' + esc(id) + '">' + esc(nome) + '</option>').join('')}</select>
+					<button type="button" data-action="amostra" data-fase="conjurar">Conjuração</button>
+					<button type="button" data-action="amostra" data-fase="acerto">Impacto</button>
+				</div>
+				<small>Só você ouve a prévia. Um arquivo personalizado por elemento substitui os sons dessa fase em todos os rituais do elemento.</small>
+			</section>
 			${secoes}
 			<footer class="op-sons__footer"><button type="submit"><i class="fa-solid fa-floppy-disk"></i> Salvar</button></footer>`;
 		return div;
@@ -180,12 +286,24 @@ export class SonsDaMesa extends ApplicationV2 {
 
 	static #campo(app, target) { return app.element.querySelector(`input[name="${target.dataset.chave}"]`); }
 
-	static #ouvir(event, target) {
+	static async #amostra(event, target) {
+		const id = target.closest('.op-amostra').querySelector('select').value;
+		const fase = target.dataset.fase;
+		if (!Object.hasOwn(RITUAIS_AUDIO, id) || !['conjurar', 'acerto'].includes(fase)) return;
+		const nivel = Number(target.closest('.op-sons__grupo').querySelector('.op-forma-audio').value);
+		if (await tocarBanco('ritual-' + fase, id, nivel, game.settings.get(SYSTEM_ID, 'volumeCena'), true)) return;
+		const src = PASTA + '/cena/' + id + '-' + fase + '.ogg';
+		return game.audio.play(src, { context: game.audio.interface, volume: game.settings.get(SYSTEM_ID, 'volumeCena') })
+			.catch(() => ui.notifications.warn('Não foi possível ouvir a prévia.'));
+	}
+
+	static async #ouvir(event, target) {
 		const k = target.dataset.chave;
 		const v = SonsDaMesa.#campo(this, target)?.value.trim();
+		if (!v && await tocarBanco(k, null, 0, game.settings.get(SYSTEM_ID, 'volumeCena'), true)) return;
 		const src = v || arquivos(k)[0];
 		if (!src) return ui.notifications.info('Este evento não tem som.');
-		game.audio.play(src, { context: game.audio.interface, volume: 0.8 }).catch(() => ui.notifications.warn(`Não consegui tocar ${src}.`));
+		game.audio.play(src, { context: game.audio.interface, volume: game.settings.get(SYSTEM_ID, 'volumeCena') }).catch(() => ui.notifications.warn(`Não consegui tocar ${src}.`));
 	}
 
 	static #procurar(event, target) {

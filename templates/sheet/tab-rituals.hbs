@@ -22,8 +22,8 @@
 			<span class="op-cell">{{range}}</span>
 			<span class="op-cell">{{resistance}}{{#if damage}}<small>{{damage}}</small>{{/if}}</span>
 			<span class="op-forms">
-				{{#if discente}}<span class="op-form" data-tooltip="Discente ({{discente}} PE)">D</span>{{/if}}
-				{{#if verdadeiro}}<span class="op-form op-form--v" data-tooltip="Verdadeiro ({{verdadeiro}} PE)">V</span>{{/if}}
+				{{#if discente}}<span class="op-form" data-tooltip="Discente ({{discente}} {{unidadeCusto}})">D</span>{{/if}}
+				{{#if verdadeiro}}<span class="op-form op-form--v" data-tooltip="Verdadeiro ({{verdadeiro}} {{unidadeCusto}})">V</span>{{/if}}
 			</span>
 			<button type="button" class="op-castbtn" data-action="conjurar" aria-label="Conjurar {{name}}"><i class="fa-solid fa-hand-sparkles" aria-hidden="true"></i> Conjurar</button>
 			{{/opItemRow}}

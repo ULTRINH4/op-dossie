@@ -1,15 +1,12 @@
-/**
- * Escolha de ícone para cada item. Os arquivos ficam em assets/ (arte do game-icons.net, montada por tools/icones-humanos.mjs).
- * - Rituais: um ícone por ritual, na cor do elemento (assets/sigilos/<id>.svg).
- * - Origens: um ícone por origem (assets/origens/<id>.svg).
- * - Demais: desenho por tipo (assets/icones/<nome>.svg), com variação por elemento quando faz sentido.
- */
+import { iconeAtlas } from './atlas.mjs';
+
+// Os desenhos antigos continuam disponíveis para conteúdo personalizado e efeitos no mapa.
 const BASE = 'systems/op-dossie/assets';
 
 const norm = (s) => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 export function iconeRitual(id) {
-	return `${BASE}/sigilos/${id}.svg`;
+	return iconeAtlas('ritual', id) ?? `${BASE}/sigilos/${id}.svg`;
 }
 
 const ARMAS = [
@@ -49,6 +46,10 @@ const EQUIP = [
  * @param {string} [elemento]
  */
 export function iconeItem(tipo, id, sub = '', elemento = '') {
+	return iconeAtlas(tipo, id, sub) ?? iconeAnterior(tipo, id, sub, elemento);
+}
+
+function iconeAnterior(tipo, id, sub, elemento) {
 	const n = norm(id) + ' ' + norm(sub);
 	const EL_OK = ['sangue', 'morte', 'conhecimento', 'energia', 'medo'];
 	const comEl = (nome) => EL_OK.includes(elemento) ? `${nome}-${elemento}` : nome;
@@ -79,4 +80,16 @@ export function iconeItem(tipo, id, sub = '', elemento = '') {
 		case 'origem': return `${BASE}/origens/${id}.svg`;
 		default: return `${BASE}/icones/caixa.svg`;
 	}
+}
+
+// Só substitui o ícone que a versão anterior atribuía automaticamente.
+export function imagemAtual(item) {
+	const { type, system: s, img } = item;
+	const id = s?.fonte?.id;
+	if (!id || !img?.startsWith(BASE + '/')) return img;
+	const sub = type === 'trilha' ? s.classe : type === 'equipamento' ? s.subtipo : s.tipo;
+	const novo = iconeAtlas(type, id, sub);
+	if (!novo) return img;
+	const antigo = type === 'ritual' ? BASE + '/sigilos/' + id + '.svg' : iconeAnterior(type, id, sub, s.elemento);
+	return img === antigo ? novo : img;
 }

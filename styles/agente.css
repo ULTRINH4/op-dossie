@@ -51,9 +51,10 @@
 	.op-agent:not(.is-topo) .op-marcas__coluna .op-e--furo + .op-e--furo { top: 552px; }
 	.op-dossie.op-agent:not(.is-topo) .op-ident__meta { margin-top: 4px; }
 	.op-agent:not(.is-topo) .op-marcas__pagina::after {
-		content: ""; position: absolute; left: -14px; top: 0; bottom: 0; width: 26px;
-		background: url("../assets/marcas/rasgo.svg") left top / 26px 600px repeat-y;
+		content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 12px;
+		mask: url("../assets/marcas/rasgo.svg") -14px top / 26px 600px repeat-y;
 	}
+	.op-agent:not(.is-topo) .op-marcas__pagina::after,
 	.op-agent:not(.is-topo) .op-marcas__coluna { background: linear-gradient(180deg, color-mix(in srgb, var(--op-detalhe) 11%, transparent), transparent 46%), #0d0b0c; }
 }
 

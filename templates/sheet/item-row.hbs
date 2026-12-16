@@ -1,4 +1,4 @@
-<li class="item draggable op-row {{#if equipped}}{{else}}is-unequipped{{/if}} {{#if element}}op-el--{{element}}{{/if}}" data-document-class="Item" data-item-id="{{id}}" data-drag="true">
+<li class="item draggable op-row {{#if equipped}}{{else}}is-unequipped{{/if}} {{#if element}}op-el--{{element}}{{/if}}" {{#if elementLabel}}data-elemento="{{elementLabel}}"{{/if}} data-document-class="Item" data-item-id="{{id}}" data-drag="true">
 	<div class="op-row__main">
 		<button type="button" class="op-row__img" data-action="{{#if rollAction}}{{rollAction}}{{else}}usar{{/if}}" data-tooltip="{{#if rollAction}}Conjurar{{else}}Usar / mostrar no chat{{/if}}" aria-label="Usar {{name}}">
 			<img src="{{img}}" alt="">

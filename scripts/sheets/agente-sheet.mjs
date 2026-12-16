@@ -16,6 +16,7 @@ import { usaDadoUso, rotuloDado, dadoAtual, rolarDadoUso } from '../automation/d
 import { LIMITES } from '../automation/poderes.mjs';
 import { resumoDoPassivo, ALVOS_BONUS } from '../rules/poder-passivo.mjs';
 import { condicoesNoTopo, tamanhoQueCabe, marcasDaFicha, carimboDeEstado, reguaDeProgressao } from '../rules/ficha-visual.mjs';
+import { ligarListas } from './listas.mjs';
 import { porMarcas, porEtiqueta } from './documento.mjs';
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -246,7 +247,7 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 			items: items.filter(i => i.type === 'ritual' && i.system.circulo === circle).map(i => {
 				const r = i.system;
 				return row(i, {
-					element: r.elemento, elementLabel: ELEMENTOS[r.elemento]?.nome ?? '',
+					unidadeCusto: ctx.costLabel, element: r.elemento, elementLabel: ELEMENTOS[r.elemento]?.nome ?? '',
 					cost: `${r.custoBase} ${ctx.costLabel}`,
 					execution: EXECUCAO[r.execucao] ?? '', range: r.alcance.texto || ALCANCE[r.alcance.chave] || '',
 					resistance: r.resistencia.texto, damage: r.dano?.formula ? `${r.dano.formula} ${TIPOS_DANO[r.dano.tipo]?.toLowerCase() ?? ''}` : '',
@@ -326,6 +327,7 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	}
 
 	// Filtro local à janela. Sobrevive às novas renderizações após uma rolagem ou edição.
+	#filtrosLista = new Map();
 	#busca = '';
 	#treinadas = false;
 
@@ -368,6 +370,7 @@ export class AgenteSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
 	_onRender(context, options) {
 		super._onRender(context, options);
 		this.#ligarIndice();
+		ligarListas(this.element, this.#filtrosLista);
 		this.element.classList.toggle('is-editing', this.#editando && this.isEditable);
 		// Quem só vê o cabeçalho (permissão limitada) fica com ele no topo: não há abas para pôr ao lado.
 		this.element.dataset.limitada = String(!!this.document.limited);
